@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Preguntas de la planta</title>
+<style>
+  :root { --naranja:#c2410c; --verde:#15803d; --rojo:#b91c1c; --gris:#57534e; --fondo:#fafaf9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 20px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#1c1917; background:var(--fondo); }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 120px; }
+  h1 { font-size: 30px; line-height:1.2; margin: 8px 0 12px; }
+  h2 { font-size: 26px; line-height:1.25; margin: 6px 0 10px; }
+  p { margin: 8px 0; }
+  .caja { background:#fff; border:2px solid #e7e5e4; border-radius:14px; padding:12px 16px; margin:14px 0; }
+  .caja.aviso { border-color: var(--naranja); }
+  .caja ul { margin:6px 0; padding-left: 22px; }
+  .sabemos { color: var(--gris); font-size: 18px; }
+  .pide { font-size: 22px; font-weight: 600; }
+  .barra { height: 10px; background:#e7e5e4; border-radius: 5px; overflow:hidden; margin: 4px 0 2px; }
+  .barra i { display:block; height:100%; background: var(--naranja); }
+  .num { color: var(--naranja); font-weight: 800; font-size: 18px; }
+  .fotos img { width:100%; border-radius:12px; margin:8px 0; display:block; cursor: zoom-in; }
+  button, .boton { font: inherit; font-weight:700; border:0; border-radius:14px; padding: 16px 18px; width:100%;
+           margin: 8px 0; cursor:pointer; display:block; text-align:center; text-decoration:none; }
+  .grabar { background: var(--rojo); color:#fff; font-size: 24px; padding: 22px; }
+  .grabando { background:#1c1917; color:#fff; font-size: 24px; padding: 22px; animation: lat 1.2s infinite; }
+  @keyframes lat { 50% { opacity: .75; } }
+  .enviar { background: var(--verde); color:#fff; }
+  .suave { background:#e7e5e4; color:#1c1917; }
+  .foto { background:#1d4ed8; color:#fff; }
+  .nav { position: fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid #e7e5e4; }
+  .nav div { max-width:640px; margin:0 auto; display:flex; gap:10px; padding: 10px 16px; }
+  .nav button { margin:0; }
+  .resp { background:#fff; border:1px solid #e7e5e4; border-radius:12px; padding:10px 12px; margin:8px 0; }
+  .resp audio { width:100%; }
+  .resp img { max-width: 120px; border-radius: 8px; display:block; }
+  .ok { color: var(--verde); font-weight:700; }
+  .pend { color: var(--naranja); font-weight:700; }
+  .mal { color: var(--rojo); font-weight:700; }
+  .fila { display:flex; gap:10px; } .fila button { margin: 6px 0; }
+  #zoom { position:fixed; inset:0; background:#000; display:none; z-index:9; overflow:auto; }
+  #zoom img { width: 200%; max-width:none; }
+  #zoom button { position:fixed; top:10px; right:10px; width:auto; background:#fff; z-index:10; }
+  .oculto { display:none; }
+  .mute { color:#78716c; font-size:15px; }
+  form label { display:block; font-weight:700; margin-top:10px; }
+  input.clave { font: inherit; font-size: 24px; width:100%; padding:14px; border:2px solid #d6d3d1; border-radius:12px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="nav oculto" id="nav"><div>
+  <button class="suave" id="atras">← Anterior</button>
+  <button class="suave" id="adelante">Siguiente →</button>
+</div></nav>
+<div id="zoom"><button onclick="this.parentNode.style.display='none'">Cerrar ✕</button><img alt=""></div>
+<input type="file" id="archivo" accept="image/*" multiple class="oculto">
+
+<script>
+// Las preguntas NO van en la página: se bajan del balde privado (fotos/preguntas.json) después de entrar.
+let PREGUNTAS = JSON.parse(localStorage.getItem("preguntas") || "null");
+const SUPA = {"url": "https://iynbhbiuiwfiymvibiqm.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml5bmJoYml1aXdmaXltdmliaXFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyMDEwNzgsImV4cCI6MjA4Njc3NzA3OH0.a9yFJWVZkllH7FhtSpO3ofgu7jJiEbIg4p8wol3ZX24", "bucket": "planta-doris"};   // url + clave pública (anon). Sin usuario y contraseña la clave no sirve: el balde solo deja a los dos usuarios.
+const app = document.getElementById("app");
+// 0 = inicio, 1..N preguntas, N+1 = fin. Con #3 al final de la dirección abre la pregunta 3.
+let actual = /^#\d+$/.test(location.hash) ? Number(location.hash.slice(1)) : Number(localStorage.getItem("pregunta") || 0);
+let grabador = null, trozos = [], inicioGrab = 0, reloj = null, borrador = null, enviarAlParar = false;
+
+/* ---------- Guardado en el teléfono (IndexedDB): nada se pierde si se va la señal ---------- */
+const bd = new Promise((ok, mal) => {
+  const r = indexedDB.open("doris", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("resp", { keyPath: "id", autoIncrement: true });
+  r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+});
+async function tx(modo, fn) {
+  const db = await bd;
+  return new Promise((ok, mal) => {
+    const t = db.transaction("resp", modo); const s = t.objectStore("resp");
+    const r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => mal(t.error);
+  });
+}
+const todas = () => tx("readonly", s => s.getAll());
+const guardar = (r) => tx("readwrite", s => s.put(r));
+const borrar = (id) => tx("readwrite", s => s.delete(id));
+
+/* ---------- Sesión de Doris (Supabase Auth). Se pide la contraseña una vez; el teléfono la recuerda. ---------- */
+let sesion = JSON.parse(localStorage.getItem("sesion") || "null"), renovando = null;
+async function pedirToken(tipo, cuerpo) {
+  const res = await fetch(`${SUPA.url}/auth/v1/token?grant_type=${tipo}`, { method: "POST",
+    headers: { apikey: SUPA.anon, "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  if (!res.ok) { const e = new Error(res.status); e.rechazo = res.status >= 400 && res.status < 500; throw e; }
+  const d = await res.json();
+  sesion = { access: d.access_token, refresh: d.refresh_token, vence: Date.now() + d.expires_in * 1000,
+             email: (d.user && d.user.email) || (sesion && sesion.email) || "" };
+  localStorage.setItem("sesion", JSON.stringify(sesion));
+}
+async function token() {
+  if (!sesion) throw Object.assign(new Error("sin sesión"), { rechazo: true });
+  if (Date.now() > sesion.vence - 60000) {
+    renovando = renovando || pedirToken("refresh_token", { refresh_token: sesion.refresh }).finally(() => renovando = null);
+    try { await renovando; } catch (e) { if (e.rechazo) salir(); throw e; }   // sin señal: se reintenta después
+  }
+  return sesion.access;
+}
+function salir() { sesion = null; PREGUNTAS = null; localStorage.removeItem("sesion"); localStorage.removeItem("preguntas"); pintar(); }
+async function entrar(ev) {
+  ev.preventDefault();
+  const m = document.getElementById("msgLogin"); m.innerHTML = "<p>Entrando…</p>";
+  const correo = document.getElementById("correo").value.trim().toLowerCase();
+  try {
+    await pedirToken("password", { email: correo, password: document.getElementById("clave").value });
+    localStorage.setItem("correo", correo);
+    pintar(); reintentarTodo();
+  } catch (e) {
+    m.innerHTML = e.rechazo ? '<p class="mal">El correo o la contraseña no son. Revíselos y vuelva a intentar.</p>'
+                            : '<p class="mal">No hay señal. Intente cuando tenga internet.</p>';
+  }
+}
+async function cargarPreguntas() {
+  const res = await fetch(`${SUPA.url}/storage/v1/object/authenticated/${SUPA.bucket}/fotos/preguntas.json`,
+    { headers: { apikey: SUPA.anon, Authorization: `Bearer ${await token()}` }, cache: "no-store" });
+  if (!res.ok) throw Object.assign(new Error(res.status), { rechazo: res.status >= 400 && res.status < 500 });
+  PREGUNTAS = await res.json();
+  localStorage.setItem("preguntas", JSON.stringify(PREGUNTAS));
+}
+function verClave(b) { const i = document.getElementById("clave"); i.type = i.type === "password" ? "text" : "password"; b.textContent = i.type === "password" ? "👁 Ver la contraseña" : "🙈 Ocultar"; }
+function login() {
+  return `
+    <h1>Preguntas de la planta</h1>
+    <p>Escriba su correo y la contraseña que le dio Jorge. Solo se pide una vez en este teléfono.</p>
+    <form onsubmit="entrar(event)">
+      <label>Correo</label>
+      <input id="correo" class="clave" type="email" autocomplete="username" inputmode="email" required
+             value="${(localStorage.getItem("correo") || "").replace(/"/g, "")}">
+      <label>Contraseña</label>
+      <input id="clave" class="clave" type="password" autocomplete="current-password" required>
+      <button type="button" class="suave" onclick="verClave(this)">👁 Ver la contraseña</button>
+      <button type="submit" class="enviar">Entrar →</button>
+    </form>
+    <div id="msgLogin"></div>`;
+}
+
+/* ---------- Fotos de las preguntas: están en el balde privado, se piden con la sesión ---------- */
+const cacheFotos = {};
+function fotoUrl(ruta) {
+  return cacheFotos[ruta] = cacheFotos[ruta] || (async () => {
+    const res = await fetch(`${SUPA.url}/storage/v1/object/authenticated/${SUPA.bucket}/${ruta}`,
+      { headers: { apikey: SUPA.anon, Authorization: `Bearer ${await token()}` } });
+    if (!res.ok) throw new Error(res.status);
+    return URL.createObjectURL(await res.blob());
+  })().catch(e => { delete cacheFotos[ruta]; throw e; });
+}
+
+/* ---------- Envío al servidor, con reintento ---------- */
+async function enviar(r) {
+  r.estado = "enviando"; await guardar(r); pintar();
+  try {
+    const ext = r.tipo === "foto" ? "jpg" : (r.ct.includes("mp4") ? "m4a" : r.ct.includes("ogg") ? "ogg" : "webm");
+    const quien = (sesion.email || "").split("@")[0].replace(/[^a-z0-9]/gi, "") || "x";   // para saber quién grabó
+    const ruta = `p${String(r.q).padStart(2, "0")}/${new Date().toISOString().replace(/[:.]/g, "-")}-${r.tipo}-${r.id}-${quien}.${ext}`;
+    const res = await fetch(`${SUPA.url}/storage/v1/object/${SUPA.bucket}/${ruta}`, { method: "POST",
+      headers: { "Content-Type": r.ct, apikey: SUPA.anon, Authorization: `Bearer ${await token()}`, "x-upsert": "false" }, body: r.blob });
+    if (!res.ok) throw new Error(res.status);
+    r.estado = "enviado";
+  } catch (e) { r.estado = "error"; }
+  await guardar(r); pintar();
+}
+async function reintentarTodo() {
+  if (!sesion) return;
+  for (const r of await todas()) if (r.estado !== "enviado" && !(borrador && r.id === borrador.id)) await enviar(r);
+}
+window.addEventListener("online", reintentarTodo);
+
+async function porWhatsApp(r) {
+  const ext = r.tipo === "foto" ? "jpg" : (r.ct.includes("mp4") ? "m4a" : "webm");
+  const f = new File([r.blob], `pregunta-${r.q}-${r.id}.${ext}`, { type: r.ct });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], text: `Pregunta ${r.q}` }); } catch (e) {}
+  } else {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+  }
+}
+
+/* ---------- Grabación ---------- */
+function tipoAudio() {
+  for (const t of ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"])
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+  return "";
+}
+async function empezarGrabacion() {
+  let flujo;
+  try { flujo = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { alertaMic(); return; }
+  const tipo = tipoAudio();
+  const q = actual;   // la pregunta se fija al empezar, aunque después cambie de pantalla
+  grabador = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+  trozos = [];
+  grabador.ondataavailable = e => e.data.size && trozos.push(e.data);
+  grabador.onstop = async () => {
+    flujo.getTracks().forEach(t => t.stop());
+    const ct = (grabador.mimeType || tipo || "audio/webm").split(";")[0];
+    const r = { q, tipo: "audio", ct, blob: new Blob(trozos, { type: ct }),
+                seg: Math.round((Date.now() - inicioGrab) / 1000), estado: "borrador" };
+    grabador = null; clearInterval(reloj);
+    r.id = await guardar(r);           // queda guardado en el teléfono desde ya
+    if (enviarAlParar || q !== actual) { enviarAlParar = false; enviar(r); } else { borrador = r; pintar(); }
+  };
+  grabador.start(); inicioGrab = Date.now();
+  reloj = setInterval(() => { const b = document.getElementById("btnGrabar"); if (b) b.textContent = "⏹  Parar  " + mmss((Date.now() - inicioGrab) / 1000); }, 500);
+  pintar();
+}
+function alertaMic() {
+  const d = document.getElementById("avisoMic");
+  if (d) d.innerHTML = '<div class="caja aviso">El teléfono no dejó usar el micrófono. Toque el candado de arriba (junto a la dirección), permita el <b>micrófono</b> y vuelva a intentar.</div>';
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/* ---------- Fotos: se achican en el teléfono para que suban con poca señal ---------- */
+document.getElementById("archivo").addEventListener("change", async (e) => {
+  for (const f of e.target.files) {
+    const blob = await achicar(f);
+    const r = { q: actual, tipo: "foto", ct: "image/jpeg", blob, estado: "nuevo" };
+    r.id = await guardar(r); enviar(r);
+  }
+  e.target.value = "";
+});
+function achicar(f) {
+  return new Promise(ok => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => ok(b || f), "image/jpeg", 0.8);
+    };
+    img.onerror = () => ok(f);
+    img.src = URL.createObjectURL(f);
+  });
+}
+
+/* ---------- Pantallas ---------- */
+function ir(n) {
+  // Nada se pierde al cambiar de pantalla: lo grabado se envía solo.
+  if (grabador) { enviarAlParar = true; grabador.stop(); }
+  if (borrador) enviar(borrador);
+  actual = Math.max(0, Math.min(PREGUNTAS.length + 1, n)); localStorage.setItem("pregunta", actual); borrador = null; pintar(); scrollTo(0, 0); }
+document.getElementById("atras").onclick = () => ir(actual - 1);
+document.getElementById("adelante").onclick = () => ir(actual + 1);
+
+async function pintar() {
+  const nav = document.getElementById("nav");
+  if (!sesion) { nav.classList.add("oculto"); app.innerHTML = login(); return; }
+  if (!PREGUNTAS) {
+    nav.classList.add("oculto"); app.innerHTML = "<p>Cargando las preguntas…</p>";
+    try { await cargarPreguntas(); }
+    catch (e) {
+      app.innerHTML = e.rechazo ? '<p class="mal">Este usuario no tiene permiso para ver las preguntas.</p><button class="suave" onclick="salir()">Entrar con otro usuario</button>'
+                                : '<p class="mal">No hay señal. Intente cuando tenga internet.</p><button class="suave" onclick="pintar()">Intentar otra vez</button>';
+      return;
+    }
+  }
+  const lista = await todas();
+  if (actual === 0) { nav.classList.add("oculto"); app.innerHTML = inicio(lista); return; }
+  if (actual > PREGUNTAS.length) { nav.classList.add("oculto"); app.innerHTML = fin(lista); return; }
+  nav.classList.remove("oculto");
+  document.getElementById("adelante").textContent = actual === PREGUNTAS.length ? "Terminar →" : "Siguiente →";
+  const p = PREGUNTAS[actual - 1];
+  const mias = lista.filter(r => r.q === p.n && !(borrador && r.id === borrador.id));
+  app.innerHTML = `
+    <div class="num">Pregunta ${p.n} de ${PREGUNTAS.length}</div>
+    <div class="barra"><i style="width:${100 * p.n / PREGUNTAS.length}%"></i></div>
+    <h2>${p.titulo}</h2>
+    ${p.sabemos ? `<p class="sabemos">${p.sabemos}</p>` : ""}
+    <p class="pide">${p.pide}</p>
+    <div class="fotos">${p.fotos.map(f => `<img data-foto="${f}" alt="Cargando la foto…" onclick="zoom(this.src)">`).join("")}</div>
+    ${p.fotos.length ? '<p class="sabemos">Toque la foto para verla grande.</p>' : ""}
+    <div id="avisoMic"></div>
+    ${controles(p)}
+    ${mias.length ? "<h3>Lo que ya mandó</h3>" + mias.map(tarjeta).join("") : ""}`;
+  mias.forEach(r => { const a = document.getElementById("a" + r.id); if (a) a.src = URL.createObjectURL(r.blob); });
+  app.querySelectorAll("img[data-foto]").forEach(im => fotoUrl(im.dataset.foto)
+    .then(u => im.src = u).catch(() => im.alt = "La foto no cargó (sin señal). Vuelva a abrir la pregunta."));
+  if (borrador) document.getElementById("prev").src = URL.createObjectURL(borrador.blob);
+}
+
+function controles(p) {
+  const foto = `<button class="foto" onclick="document.getElementById('archivo').click()">📷  ${p.pideFotos ? "Tomar o escoger fotos" : "Agregar una foto (si quiere)"}</button>`;
+  if (grabador) return `<button class="grabando" id="btnGrabar" onclick="grabador.stop()">⏹  Parar  0:00</button>`;
+  if (borrador) return `
+    <div class="caja"><b>Escuche su audio (${mmss(borrador.seg)}):</b><audio id="prev" controls style="width:100%"></audio>
+    <div class="fila"><button class="suave" onclick="repetir()">↺ Repetir</button>
+    <button class="enviar" onclick="mandarBorrador()">✔ Enviar</button></div></div>`;
+  const audio = p.pide.includes("No hace falta audio") ? "" :
+    `<button class="grabar" id="btnGrabar" onclick="empezarGrabacion()">🎤  Grabar respuesta</button>`;
+  return p.pideFotos ? foto + audio : audio + foto;
+}
+async function mandarBorrador() { const r = borrador; borrador = null; enviar(r); }
+async function repetir() { const r = borrador; borrador = null; await borrar(r.id); pintar(); }
+
+function tarjeta(r) {
+  const est = { enviado: '<span class="ok">✔ Enviado</span>', enviando: '<span class="pend">⏳ Enviando…</span>',
+                nuevo: '<span class="pend">⏳ Enviando…</span>', borrador: '<span class="pend">⏳ Por enviar</span>', error: '<span class="mal">✖ No se envió (sin señal)</span>' }[r.estado];
+  const medio = r.tipo === "foto" ? `<img id="a${r.id}" alt="">` : `<audio id="a${r.id}" controls></audio>`;
+  const extra = r.estado === "error" ? `<div class="fila"><button class="suave" onclick="reenviar(${r.id})">Reintentar</button>
+     <button class="enviar" onclick="whats(${r.id})">Mandar por WhatsApp</button></div>` : "";
+  return `<div class="resp">${r.tipo === "foto" ? "📷 Foto" : "🎤 Audio"} · ${est}${medio}${extra}</div>`;
+}
+async function reenviar(id) { const r = (await todas()).find(x => x.id === id); if (r) enviar(r); }
+async function whats(id) { const r = (await todas()).find(x => x.id === id); if (r) porWhatsApp(r); }
+function zoom(f) { const z = document.getElementById("zoom"); z.querySelector("img").src = f; z.style.display = "block"; }
+
+function inicio(lista) {
+  const hechas = new Set(lista.map(r => r.q)).size;
+  return `
+    <h1>Mamá: ${PREGUNTAS.length} preguntas de la planta</h1>
+    <p>Con estas medidas terminamos el dibujo de la planta y calculamos cómo arreglar el horno y el humo. Lo que ya se ve en las fotos no se lo pregunto.</p>
+    <div class="caja"><b>Cómo funciona</b><ul>
+      <li>Sale <b>una pregunta a la vez</b>, con su foto.</li>
+      <li>Toque <b>🎤 Grabar respuesta</b>, hable, y toque <b>Parar</b>. Escúchelo y toque <b>✔ Enviar</b>.</li>
+      <li>Diga la medida completa: "cuatro metros con treinta", "ochenta centímetros".</li>
+      <li>Si algo no se alcanza, dígalo en el audio y pase a la siguiente. No pasa nada.</li>
+      <li>Puede parar y seguir otro día: la página recuerda dónde quedó.</li>
+    </ul></div>
+    <div class="caja aviso"><b>Cuidado: el polvo de la planta tiene plomo</b><ul>
+      <li>Mascarilla N95 todo el tiempo, guantes y ropa que se lava aparte.</li>
+      <li>No entrar a las bodegas, no barrer, no subirse a techos ni a los tubos. Todo se mide desde el piso.</li>
+      <li>No comer ni beber allá. Al salir, lavarse manos y cara.</li>
+    </ul></div>
+    <p><b>Qué llevar:</b> cinta métrica larga (20 o 30 metros), el teléfono cargado y alguien que ayude.</p>
+    <button class="grabar" onclick="ir(${hechas ? Math.min(hechas + 1, PREGUNTAS.length) : 1})">${hechas ? "Seguir donde quedé →" : "Empezar →"}</button>
+    <p class="mute">Entró como ${(sesion.email || "").replace(/[<>&"]/g, "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
+}
+function fin(lista) {
+  const malas = lista.filter(r => r.estado !== "enviado").length;
+  const faltan = PREGUNTAS.filter(p => !lista.some(r => r.q === p.n)).map(p => p.n);
+  return `
+    <h1>¡Gracias, mamá!</h1>
+    <p>Mandó ${lista.length} respuestas (audios y fotos).</p>
+    ${malas ? `<div class="caja aviso">${malas} todavía no se han enviado. Cuando tenga señal toque aquí:<button class="enviar" onclick="reintentarTodo()">Enviar lo que falta</button></div>` : '<p class="ok">✔ Todo llegó.</p>'}
+    ${faltan.length ? `<p>Quedaron sin respuesta: ${faltan.map(n => `<a href="#" onclick="ir(${n});return false">pregunta ${n}</a>`).join(", ")}.</p>` : ""}
+    <button class="suave" onclick="ir(1)">Volver a las preguntas</button>`;
+}
+
+pintar();
+reintentarTodo();
+</script>
+</body>
+</html>

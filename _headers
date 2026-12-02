@@ -1,0 +1,7 @@
+/*
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: microphone=(self), camera=(self)
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src https://iynbhbiuiwfiymvibiqm.supabase.co; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
