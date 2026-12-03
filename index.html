@@ -61,7 +61,7 @@
 <script>
 // Las preguntas NO van en la página: se bajan del balde privado (fotos/preguntas.json) después de entrar.
 let PREGUNTAS = JSON.parse(localStorage.getItem("preguntas") || "null");
-const SUPA = {"url": "https://iynbhbiuiwfiymvibiqm.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml5bmJoYml1aXdmaXltdmliaXFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyMDEwNzgsImV4cCI6MjA4Njc3NzA3OH0.a9yFJWVZkllH7FhtSpO3ofgu7jJiEbIg4p8wol3ZX24", "bucket": "planta-doris"};   // url + clave pública (anon). Sin usuario y contraseña la clave no sirve: el balde solo deja a los dos usuarios.
+const SUPA = {"url": "https://kcgowhcsxotxonwxaxtn.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtjZ293aGNzeG90eG9ud3hheHRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTAwMDksImV4cCI6MjExMTc4NjAwOX0.-XIhK4mJdDk0jAFAoKX3Mk4unSJBpzc0GK4gRGDyi5s", "bucket": "planta-doris"};   // url + clave pública (anon). Sin usuario y contraseña la clave no sirve: el balde solo deja a los dos usuarios.
 const app = document.getElementById("app");
 // 0 = inicio, 1..N preguntas, N+1 = fin. Con #3 al final de la dirección abre la pregunta 3.
 let actual = /^#\d+$/.test(location.hash) ? Number(location.hash.slice(1)) : Number(localStorage.getItem("pregunta") || 0);
