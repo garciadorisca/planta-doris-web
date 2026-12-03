@@ -44,6 +44,8 @@
   #zoom img { width: 200%; max-width:none; }
   #zoom button { position:fixed; top:10px; right:10px; width:auto; background:#fff; z-index:10; }
   .oculto { display:none; }
+  model-viewer { width:100%; height:420px; background:#e7e5e4; border-radius:12px; margin:8px 0; display:block; }
+  .plano img { width:100%; border-radius:12px; display:block; cursor: zoom-in; }
   .mute { color:#78716c; font-size:15px; }
   form label { display:block; font-weight:700; margin-top:10px; }
   input.clave { font: inherit; font-size: 24px; width:100%; padding:14px; border:2px solid #d6d3d1; border-radius:12px; margin: 8px 0; }
@@ -65,6 +67,7 @@ const SUPA = {"url": "https://kcgowhcsxotxonwxaxtn.supabase.co", "anon": "eyJhbG
 const app = document.getElementById("app");
 // 0 = inicio, 1..N preguntas, N+1 = fin. Con #3 al final de la dirección abre la pregunta 3.
 let actual = /^#\d+$/.test(location.hash) ? Number(location.hash.slice(1)) : Number(localStorage.getItem("pregunta") || 0);
+let viendoPlano = false;
 let grabador = null, trozos = [], inicioGrab = 0, reloj = null, borrador = null, enviarAlParar = false;
 
 /* ---------- Guardado en el teléfono (IndexedDB): nada se pierde si se va la señal ---------- */
@@ -260,6 +263,7 @@ async function pintar() {
       return;
     }
   }
+  if (viendoPlano) { nav.classList.add("oculto"); app.innerHTML = plano(); cargarPlano(); return; }
   const lista = await todas();
   if (actual === 0) { nav.classList.add("oculto"); app.innerHTML = inicio(lista); return; }
   if (actual > PREGUNTAS.length) { nav.classList.add("oculto"); app.innerHTML = fin(lista); return; }
@@ -310,6 +314,44 @@ async function reenviar(id) { const r = (await todas()).find(x => x.id === id); 
 async function whats(id) { const r = (await todas()).find(x => x.id === id); if (r) porWhatsApp(r); }
 function zoom(f) { const z = document.getElementById("zoom"); z.querySelector("img").src = f; z.style.display = "block"; }
 
+/* ---------- Plano: imagen desde arriba y modelos 3D (del balde, con la sesión) ---------- */
+function verPlano(si) { viendoPlano = si; pintar(); scrollTo(0, 0); }
+function plano() {
+  return `
+    <h1>El plano de la planta</h1>
+    <p>Es el dibujo que estamos armando con las fotos. Todavía es aproximado: con sus respuestas lo vamos corrigiendo.</p>
+    <h2>Vista desde arriba</h2>
+    <p class="mute">El norte está arriba. Toque la imagen para verla grande.</p>
+    <div class="plano" id="planoImg"><p>Cargando…</p></div>
+    <h2>La planta en 3D</h2>
+    <p class="mute">Muévala con un dedo, acérquela con dos. La línea naranja es el camino del humo.</p>
+    <div id="planta3d"><p>Cargando…</p></div>
+    <h2>El horno en 3D</h2>
+    <p class="mute">Medidas por confirmar.</p>
+    <div id="horno3d"><p>Cargando…</p></div>
+    <button class="suave" onclick="verPlano(false)">← Volver</button>`;
+}
+let visor = null;
+function cargarVisor() {   // el visor 3D (model-viewer, 1 MB) se baja solo cuando se abre el plano
+  return visor = visor || new Promise((ok, mal) => {
+    const s = document.createElement("script"); s.src = "model-viewer-umd.min.js"; s.onload = ok; s.onerror = mal;
+    document.head.appendChild(s);
+  });
+}
+async function cargarPlano() {
+  const fallo = '<p class="mal">No cargó. Revise la señal e intente otra vez.</p>';
+  fotoUrl("fotos/plano.jpg").then(u => {
+    const c = document.getElementById("planoImg");
+    if (c) c.innerHTML = `<img src="${u}" alt="Plano desde arriba" onclick="zoom(this.src)">`;
+  }).catch(() => { const c = document.getElementById("planoImg"); if (c) c.innerHTML = fallo; });
+  for (const [id, ruta, nombre] of [["planta3d", "fotos/planta.glb", "Planta en 3D"], ["horno3d", "fotos/horno.glb", "Horno en 3D"]]) {
+    Promise.all([cargarVisor(), fotoUrl(ruta)]).then(([, u]) => {
+      const c = document.getElementById(id);
+      if (c) c.innerHTML = `<model-viewer src="${u}" alt="${nombre}" camera-controls touch-action="pan-y" shadow-intensity="0.6" exposure="1.1"></model-viewer>`;
+    }).catch(() => { const c = document.getElementById(id); if (c) c.innerHTML = fallo; });
+  }
+}
+
 function inicio(lista) {
   const hechas = new Set(lista.map(r => r.q)).size;
   return `
@@ -329,6 +371,7 @@ function inicio(lista) {
     </ul></div>
     <p><b>Qué llevar:</b> cinta métrica larga (20 o 30 metros), el teléfono cargado y alguien que ayude.</p>
     <button class="grabar" onclick="ir(${hechas ? Math.min(hechas + 1, PREGUNTAS.length) : 1})">${hechas ? "Seguir donde quedé →" : "Empezar →"}</button>
+    <button class="suave" onclick="verPlano(true)">🗺 Ver el plano de la planta</button>
     <p class="mute">Entró como ${(sesion.email || "").replace(/[<>&"]/g, "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
 }
 function fin(lista) {
