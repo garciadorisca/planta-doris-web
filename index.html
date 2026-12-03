@@ -368,6 +368,7 @@ function plano() {
   return `
     <h1>El plano de la planta</h1>
     <p>Es el dibujo que estamos armando con las fotos. Todavía es aproximado: con sus respuestas lo vamos corrigiendo.</p>
+    ${seccionDe("plano") ? `<details class="caja"><summary><b>¿Para qué sirve el plano?</b> (toque para leer)</summary><div class="texto">${seccionDe("plano").html}</div></details>` : ""}
     <h2>Vista desde arriba</h2>
     <p class="mute">El norte está arriba. Toque la imagen para verla grande.</p>
     <div class="plano" id="planoImg"><p>Cargando…</p></div>
