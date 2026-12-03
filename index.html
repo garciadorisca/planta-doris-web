@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Preguntas de la planta</title>
+<title>Recuperadora Doris García</title>
 <style>
   :root { --naranja:#c2410c; --verde:#15803d; --rojo:#b91c1c; --gris:#57534e; --fondo:#fafaf9; }
   * { box-sizing: border-box; }
@@ -67,15 +67,36 @@
   .mute { color:#78716c; font-size:15px; }
   form label { display:block; font-weight:700; margin-top:10px; }
   input.clave { font: inherit; font-size: 24px; width:100%; padding:14px; border:2px solid #d6d3d1; border-radius:12px; margin: 8px 0; }
+  /* Gastos y tareas */
+  .campo { font: inherit; font-size: 20px; width:100%; padding:12px; border:2px solid #d6d3d1; border-radius:12px; margin: 4px 0 6px; background:#fff; }
+  textarea.campo { min-height: 70px; }
+  .dos { display:flex; gap:10px; } .dos > * { flex:1; }
+  .opcion { display:flex; gap:10px; } .opcion label { flex:1; margin:4px 0; }
+  .opcion input { display:none; }
+  .opcion span { display:block; text-align:center; padding:12px; border:2px solid #d6d3d1; border-radius:12px; font-weight:700; background:#fff; }
+  .opcion input:checked + span { border-color: var(--naranja); background:#fff7ed; color: var(--naranja); }
+  .total { font-size: 40px; font-weight: 800; margin: 0; }
+  .item { background:#fff; border:2px solid #e7e5e4; border-radius:14px; padding:10px 14px; margin:10px 0; }
+  .item b { display:block; line-height:1.3; }
+  .item small, .item .mute { display:block; }
+  .item.vencida { border-color: var(--rojo); }
+  .item.hecha { opacity:.75; }
+  .item button { padding: 12px; margin: 6px 0 0; }
+  .item .acciones { display:flex; gap:8px; } .item .acciones > * { flex:1; }
+  .item select { font: inherit; font-size: 16px; padding: 8px; border-radius: 10px; border:2px solid #d6d3d1; background:#fff; width:100%; margin-top:6px; }
+  .rojo { color: var(--rojo); font-weight:700; }
+  .cat { display:flex; justify-content:space-between; font-size:17px; margin-top:8px; }
+  details summary { cursor:pointer; font-weight:700; padding: 10px 0; }
+  .chips a.txt { width:auto; padding: 0 16px; }
 </style>
 </head>
 <body>
 <main id="app"></main>
 <nav class="tabs oculto" id="nav"><div>
   <a href="#inicio" data-sec="inicio"><span>🏠</span>Inicio</a>
-  <a href="#preguntas" data-sec="preguntas"><span>🎤</span>Preguntas</a>
-  <a href="#plano" data-sec="plano"><span>🗺</span>Plano</a>
-  <a href="#avances" data-sec="avances"><span>📚</span>Avances</a>
+  <a href="#gastos" data-sec="gastos"><span>💵</span>Gastos</a>
+  <a href="#tareas" data-sec="tareas"><span>✅</span>Tareas</a>
+  <a href="#mas" data-sec="mas"><span>📚</span>Más</a>
 </div></nav>
 <div id="zoom"><button onclick="this.parentNode.style.display='none'">Cerrar ✕</button><img alt=""></div>
 <input type="file" id="archivo" accept="image/*" multiple class="oculto">
@@ -91,6 +112,10 @@ const app = document.getElementById("app");
 let seccion = "inicio", area = null, CONTENIDO = JSON.parse(localStorage.getItem("contenido") || "null");
 let actual = Number(localStorage.getItem("pregunta") || 0);
 let grabador = null, trozos = [], inicioGrab = 0, reloj = null, borrador = null, enviarAlParar = false;
+// Quién entró (tabla personas): admin = Doris y Jorge, ayudante = Lucho y Diana (solo ven sus tareas).
+let YO = JSON.parse(localStorage.getItem("yo") || "null"), PERSONAS = JSON.parse(localStorage.getItem("personas") || "[]");
+let GASTOS = JSON.parse(localStorage.getItem("gastos") || "null"), TAREAS = JSON.parse(localStorage.getItem("tareas") || "null");
+let mesG = new Date().toISOString().slice(0, 7), filtroT = "todas", abierto = null;
 
 /* ---------- Guardado en el teléfono (IndexedDB): nada se pierde si se va la señal ---------- */
 const bd = new Promise((ok, mal) => {
@@ -128,7 +153,11 @@ async function token() {
   }
   return sesion.access;
 }
-function salir() { sesion = null; PREGUNTAS = null; localStorage.removeItem("sesion"); localStorage.removeItem("preguntas"); CONTENIDO = null; localStorage.removeItem("contenido"); pintar(); }
+function salir() {
+  sesion = null; PREGUNTAS = null; CONTENIDO = null; YO = null; PERSONAS = []; GASTOS = null; TAREAS = null;
+  ["sesion", "preguntas", "contenido", "yo", "personas", "gastos", "tareas"].forEach(k => localStorage.removeItem(k));
+  pintar();
+}
 async function entrar(ev) {
   ev.preventDefault();
   const m = document.getElementById("msgLogin"); m.innerHTML = "<p>Entrando…</p>";
@@ -136,7 +165,7 @@ async function entrar(ev) {
   try {
     await pedirToken("password", { email: correo, password: document.getElementById("clave").value });
     localStorage.setItem("correo", correo);
-    pintar(); reintentarTodo();
+    YO = null; pintar(); reintentarTodo();
   } catch (e) {
     m.innerHTML = e.rechazo ? '<p class="mal">El correo o la contraseña no son. Revíselos y vuelva a intentar.</p>'
                             : '<p class="mal">No hay señal. Intente cuando tenga internet.</p>';
@@ -152,7 +181,7 @@ async function cargarPreguntas() {
 function verClave(b) { const i = document.getElementById("clave"); i.type = i.type === "password" ? "text" : "password"; b.textContent = i.type === "password" ? "👁 Ver la contraseña" : "🙈 Ocultar"; }
 function login() {
   return `
-    <h1>Preguntas de la planta</h1>
+    <h1>Recuperadora Doris García</h1>
     <p>Escriba su correo y la contraseña que le dio Jorge. Solo se pide una vez en este teléfono.</p>
     <form onsubmit="entrar(event)">
       <label>Correo</label>
@@ -264,6 +293,267 @@ function achicar(f) {
   });
 }
 
+/* ---------- Gastos y tareas (tablas de crmdoris, con reglas por persona) ---------- */
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esAdmin = () => YO && YO.rol === "admin";
+const hoyISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const usd = n => "$" + Number(n || 0).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const bs = n => "Bs " + Number(n || 0).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const suma = filas => filas.reduce((a, g) => a + Number(g.monto_usd || 0), 0);
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const nombreMes = m => MESES[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4);
+const fechaCorta = f => f ? `${Number(f.slice(8, 10))} ${MESES[Number(f.slice(5, 7)) - 1].slice(0, 3)}` : "";
+const CATEGORIAS = ["Baterías y material", "Personal", "Transporte y combustible", "Reparaciones y repuestos",
+                    "Insumos y seguridad", "Servicios", "Trámites y permisos", "Otros"];
+// "1.500,50" o "1500.50" → 1500.5
+function numero(t) {
+  t = String(t || "").trim().replace(/\s/g, "");
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  const n = Number(t); return isFinite(n) && n > 0 ? n : null;
+}
+
+async function api(ruta, opciones = {}) {
+  const res = await fetch(`${SUPA.url}/rest/v1/${ruta}`, { method: opciones.method || "GET",
+    headers: { apikey: SUPA.anon, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json",
+               Prefer: opciones.prefer || "return=minimal" },
+    body: opciones.body ? JSON.stringify(opciones.body) : undefined, cache: "no-store" });
+  if (!res.ok) throw Object.assign(new Error(res.status), { rechazo: res.status >= 400 && res.status < 500 });
+  return res.status === 204 || res.headers.get("content-length") === "0" ? null : res.json();
+}
+async function cargarYo() {
+  const filas = await api("personas?select=nombre,rol,email");
+  const yo = filas.find(p => (p.email || "").toLowerCase() === (sesion.email || "").toLowerCase());
+  if (!yo) throw Object.assign(new Error("no está"), { rechazo: true });
+  YO = { nombre: yo.nombre, rol: yo.rol }; PERSONAS = filas.map(p => ({ nombre: p.nombre, rol: p.rol }));
+  localStorage.setItem("yo", JSON.stringify(YO)); localStorage.setItem("personas", JSON.stringify(PERSONAS));
+}
+async function cargarGastos(mes) {
+  const [a, m] = mes.split("-").map(Number), sig = m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, "0")}`;
+  const filas = await api(`gastos?select=*&fecha=gte.${mes}-01&fecha=lt.${sig}-01&order=fecha.desc,creado_en.desc`);
+  GASTOS = { mes, filas }; localStorage.setItem("gastos", JSON.stringify(GASTOS));
+}
+async function cargarTareas() {
+  TAREAS = await api("tareas?select=*&order=vence.asc.nullslast,creado_en.asc");
+  localStorage.setItem("tareas", JSON.stringify(TAREAS));
+}
+// Trae lo de la pantalla abierta y repinta. Sin señal se queda lo guardado en el teléfono.
+async function refrescar() {
+  if (!sesion || !YO) return;
+  try {
+    if (esAdmin() && seccion === "inicio") await Promise.all([cargarGastos(hoyISO().slice(0, 7)), cargarTareas()]);
+    else if (esAdmin() && seccion === "gastos") await cargarGastos(mesG);
+    else if (seccion === "tareas" || !esAdmin()) await cargarTareas();
+    else return;
+  } catch (e) { return; }
+  if (!document.querySelector("form.escribiendo")) pintar();
+}
+
+/* Cola en el teléfono: lo anotado sin señal se manda solo cuando vuelve. Cada cosa lleva su id: no se duplica. */
+const leerCola = () => JSON.parse(localStorage.getItem("cola") || "[]");
+const escribirCola = c => localStorage.setItem("cola", JSON.stringify(c));
+let procesando = false;
+async function procesarCola() {
+  if (procesando || !sesion) return; procesando = true;
+  let cambio = false;
+  try {
+    for (const op of leerCola()) {
+      if (op.email !== sesion.email || op.error) continue;   // solo lo que anotó este usuario
+      try {
+        if (op.tipo === "gasto") await api("gastos?on_conflict=id", { method: "POST", body: op.datos, prefer: "resolution=ignore-duplicates,return=minimal" });
+        if (op.tipo === "tarea") await api("tareas?on_conflict=id", { method: "POST", body: op.datos, prefer: "resolution=ignore-duplicates,return=minimal" });
+        if (op.tipo === "marcar") await api("rpc/marcar_tarea", { method: "POST", body: { p_id: op.id, p_hecha: op.hecha, p_nota: op.nota || null } });
+      } catch (e) {
+        if (!e.rechazo) break;                     // sin señal: se intenta después
+        op.error = true;                           // rechazado por el servidor: no se reintenta solo
+      }
+      const c = leerCola(), i = c.findIndex(x => x.cid === op.cid);
+      if (i >= 0) { if (op.error) c[i].error = true; else c.splice(i, 1); }
+      escribirCola(c);
+      cambio = true;
+    }
+  } finally { procesando = false; }
+  if (cambio) { await refrescar(); pintar(); }
+}
+window.addEventListener("online", procesarCola);
+function encolar(op) {
+  op.cid = crypto.randomUUID(); op.email = sesion.email;
+  escribirCola(leerCola().concat(op)); procesarCola();
+}
+const gastosEnCola = mes => leerCola().filter(o => o.tipo === "gasto" && o.email === sesion.email && o.datos.fecha.startsWith(mes))
+  .map(o => Object.assign({}, o.datos, { enCola: true, monto_usd: o.datos.moneda === "USD" ? o.datos.monto : o.datos.monto / o.datos.tasa }));
+function avisoCola() {
+  const c = leerCola().filter(o => o.email === (sesion && sesion.email));
+  if (!c.length) return "";
+  const malas = c.filter(o => o.error).length;
+  return `<div class="caja aviso">⏳ ${c.length - malas ? `${c.length - malas} cosa${c.length - malas > 1 ? "s" : ""} sin enviar: se mandan solas cuando haya señal.` : ""}
+    ${malas ? `<br><span class="rojo">${malas} no se pudo${malas > 1 ? "eron" : ""} guardar. Avísele a Jorge.</span>` : ""}
+    <button class="suave" onclick="escribirCola(leerCola().map(o => (delete o.error, o)));procesarCola()">Enviar ahora</button></div>`;
+}
+
+/* ---------- Pantalla de gastos (solo Doris y Jorge) ---------- */
+function gastos() {
+  const filas = (GASTOS && GASTOS.mes === mesG ? GASTOS.filas : []).concat(gastosEnCola(mesG));
+  const porCat = CATEGORIAS.map(c => [c, suma(filas.filter(g => g.categoria === c))]).filter(x => x[1] > 0);
+  const total = suma(filas), max = Math.max(1, ...porCat.map(x => x[1]));
+  const tasa = localStorage.getItem("tasa") || "";
+  return `
+    <h1>💵 Gastos</h1>
+    ${abierto === "gasto" ? `
+    <form class="caja escribiendo" onsubmit="guardarGasto(event)">
+      <b>Anotar un gasto</b>
+      <label>¿En qué se gastó?</label>
+      <select id="gCat" class="campo" required><option value="">Escoja…</option>${CATEGORIAS.map(c => `<option>${c}</option>`).join("")}</select>
+      <label>¿Qué fue?</label>
+      <input id="gDesc" class="campo" maxlength="300" required placeholder="Ej.: 20 baterías a Pedro">
+      <label>¿A quién se le pagó? <span class="mute">(si quiere)</span></label>
+      <input id="gA" class="campo" maxlength="120">
+      <label>¿En qué moneda?</label>
+      <div class="opcion">
+        <label><input type="radio" name="gMon" value="USD" checked onchange="verTasa()"><span>Dólares</span></label>
+        <label><input type="radio" name="gMon" value="VES" onchange="verTasa()"><span>Bolívares</span></label>
+      </div>
+      <label>¿Cuánto?</label>
+      <input id="gMonto" class="campo" inputmode="decimal" required oninput="verTasa()" placeholder="Los centavos con coma: 35,50">
+      <div id="gTasaCaja" class="oculto">
+        <label>Tasa del día (Bs por dólar)</label>
+        <input id="gTasa" class="campo" inputmode="decimal" value="${esc(tasa)}" oninput="verTasa()">
+      </div>
+      <p id="gEq" class="mute"></p>
+      <label>Fecha</label>
+      <input id="gFecha" class="campo" type="date" value="${hoyISO()}" max="${hoyISO()}" required>
+      <p id="gMsg"></p>
+      <button type="submit" class="enviar">✔ Guardar el gasto</button>
+      <button type="button" class="suave" onclick="abierto=null;pintar()">Cancelar</button>
+    </form>` : `<button class="enviar" onclick="abierto='gasto';pintar();document.getElementById('gCat').focus()">＋ Anotar un gasto</button>`}
+    ${avisoCola()}
+    <div class="caja">
+      <div class="fila"><button class="suave" onclick="moverMes(-1)">←</button>
+        <b style="flex:3;text-align:center;align-self:center">${nombreMes(mesG)}</b>
+        <button class="suave" onclick="moverMes(1)" ${mesG >= hoyISO().slice(0, 7) ? "disabled" : ""}>→</button></div>
+      <p class="total">${usd(total)}</p>
+      <p class="mute">${filas.length} gasto${filas.length === 1 ? "" : "s"} este mes, todo pasado a dólares.</p>
+      ${porCat.map(([c, v]) => `<div class="cat"><span>${c}</span><b>${usd(v)}</b></div><div class="barra"><i style="width:${v / max * 100}%"></i></div>`).join("")}
+    </div>
+    ${filas.length ? "<h3>Uno por uno</h3>" : (GASTOS && GASTOS.mes === mesG ? '<p class="mute">No hay gastos anotados este mes.</p>' : "<p>Cargando…</p>")}
+    ${filas.map(g => `
+      <div class="item">
+        <b>${esc(g.descripcion)}</b>
+        <small>${fechaCorta(g.fecha)} · ${esc(g.categoria)}${g.pagado_a ? " · a " + esc(g.pagado_a) : ""}</small>
+        <span>${g.moneda === "VES" ? `${bs(g.monto)} <span class="mute" style="display:inline">(tasa ${esc(g.tasa)}) = </span>` : ""}<b style="display:inline">${usd(g.monto_usd)}</b></span>
+        ${g.enCola ? '<small class="pend">⏳ Sin enviar todavía</small>'
+                   : `<small class="mute">Anotó: ${esc(nombreDe(g.creado_por))}</small>
+                      <button class="suave" onclick="borrarGasto('${g.id}')">Borrar este gasto</button>`}
+      </div>`).join("")}`;
+}
+const nombreDe = email => (email || "").split("@")[0];
+function verTasa() {
+  const ves = document.querySelector("input[name=gMon]:checked").value === "VES";
+  document.getElementById("gTasaCaja").classList.toggle("oculto", !ves);
+  const m = numero(document.getElementById("gMonto").value), t = numero(document.getElementById("gTasa").value);
+  document.getElementById("gEq").textContent = ves && m && t ? `= ${usd(m / t)}` : "";
+}
+function moverMes(n) {
+  const [a, m] = mesG.split("-").map(Number), d = new Date(a, m - 1 + n, 1);
+  mesG = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  GASTOS = null; pintar(); refrescar();
+}
+function guardarGasto(ev) {
+  ev.preventDefault();
+  const moneda = document.querySelector("input[name=gMon]:checked").value;
+  const monto = numero(document.getElementById("gMonto").value), tasa = numero(document.getElementById("gTasa").value);
+  const msg = document.getElementById("gMsg");
+  if (!monto) { msg.innerHTML = '<span class="rojo">Revise el monto: solo números, los centavos con coma.</span>'; return; }
+  if (moneda === "VES" && !tasa) { msg.innerHTML = '<span class="rojo">Falta la tasa del día.</span>'; return; }
+  if (moneda === "VES") localStorage.setItem("tasa", document.getElementById("gTasa").value);
+  const datos = { id: crypto.randomUUID(), fecha: document.getElementById("gFecha").value,
+    categoria: document.getElementById("gCat").value, descripcion: document.getElementById("gDesc").value.trim(),
+    pagado_a: document.getElementById("gA").value.trim() || null, moneda, monto, tasa: moneda === "VES" ? tasa : null };
+  mesG = datos.fecha.slice(0, 7); abierto = null;
+  encolar({ tipo: "gasto", datos }); pintar(); scrollTo(0, 0);
+}
+async function borrarGasto(id) {
+  if (!confirm("¿Borrar este gasto? No se puede deshacer.")) return;
+  try { await api(`gastos?id=eq.${id}`, { method: "DELETE" }); await cargarGastos(mesG); pintar(); }
+  catch (e) { alert(e.rechazo ? "No se pudo borrar." : "No hay señal. Intente cuando tenga internet."); }
+}
+
+/* ---------- Pantalla de tareas (todos; cada ayudante ve solo las suyas) ---------- */
+function tareas() {
+  const hoy = hoyISO(), cola = leerCola().filter(o => o.email === sesion.email);
+  const colaMarcas = Object.fromEntries(cola.filter(o => o.tipo === "marcar").map(o => [o.id, o]));
+  const nuevas = cola.filter(o => o.tipo === "tarea").map(o => Object.assign({ estado: "pendiente", enCola: true }, o.datos));
+  let lista = (TAREAS || []).concat(nuevas).map(t => colaMarcas[t.id]
+    ? Object.assign({}, t, { estado: colaMarcas[t.id].hecha ? "hecha" : "pendiente", nota: colaMarcas[t.id].nota || t.nota, enCola: true }) : t);
+  if (esAdmin() && filtroT !== "todas") lista = lista.filter(t => t.asignada_a === filtroT);
+  const pend = lista.filter(t => t.estado === "pendiente"), hechas = lista.filter(t => t.estado === "hecha");
+  const tarjetaT = t => {
+    const vencida = t.estado === "pendiente" && t.vence && t.vence < hoy;
+    return `
+    <div class="item ${vencida ? "vencida" : ""} ${t.estado === "hecha" ? "hecha" : ""}">
+      <b>${t.estado === "hecha" ? "✔ " : ""}${esc(t.titulo)}</b>
+      ${t.detalle ? `<span>${esc(t.detalle)}</span>` : ""}
+      <small class="mute">${esAdmin() ? "Para: " + esc(t.asignada_a) : ""}${t.vence ? `${esAdmin() ? " · " : ""}<span class="${vencida ? "rojo" : ""}">${vencida ? "Venció" : "Para"} el ${fechaCorta(t.vence)}</span>` : ""}</small>
+      ${t.aviso_plomo && t.estado === "pendiente" ? '<small class="pend">⚠ Polvo con plomo: mascarilla N95, guantes, no comer allá, lavarse al salir.</small>' : ""}
+      ${t.nota ? `<p class="sabemos">📝 ${esc(t.nota)}</p>` : ""}
+      ${t.enCola ? '<small class="pend">⏳ Sin enviar todavía</small>' : t.estado === "pendiente" ? `
+        <input id="n-${t.id}" class="campo" maxlength="1000" placeholder="¿Algo que contar? (si quiere)">
+        <button class="enviar" onclick="marcar('${t.id}', true)">✔ Ya la hice</button>
+        ${esAdmin() ? `<div class="acciones">
+          <select onchange="reasignar('${t.id}', this.value)">${PERSONAS.map(p => `<option value="${esc(p.nombre)}" ${p.nombre === t.asignada_a ? "selected" : ""}>Para ${esc(p.nombre)}</option>`).join("")}</select>
+          <button class="suave" onclick="borrarTarea('${t.id}')">Borrar</button></div>` : ""}`
+      : `<small class="mute">Hecha el ${fechaCorta((t.hecha_en || "").slice(0, 10))}</small>
+         <button class="suave" onclick="marcar('${t.id}', false)">↩ No está hecha</button>`}
+    </div>`;
+  };
+  return `
+    <h1>${esAdmin() ? "✅ Tareas" : "Hola, " + esc(YO.nombre)}</h1>
+    ${esAdmin() ? "" : "<p>Estas son sus tareas. Cuando haga una, toque <b>✔ Ya la hice</b>.</p>"}
+    ${esAdmin() ? `
+      <div class="chips">${["todas"].concat(PERSONAS.map(p => p.nombre)).map(n => `<a href="#" class="txt ${filtroT === n ? "on" : ""}" onclick="filtroT='${esc(n)}';pintar();return false">${n === "todas" ? "Todas" : esc(n)}</a>`).join("")}</div>
+      ${abierto === "tarea" ? `
+      <form class="caja escribiendo" onsubmit="guardarTarea(event)">
+        <b>Nueva tarea</b>
+        <label>¿Qué hay que hacer?</label>
+        <input id="tTit" class="campo" maxlength="200" required>
+        <label>¿Para quién?</label>
+        <select id="tPara" class="campo">${PERSONAS.map(p => `<option ${p.nombre === (filtroT === "todas" ? YO.nombre : filtroT) ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select>
+        <label>¿Para cuándo? <span class="mute">(si tiene fecha)</span></label>
+        <input id="tVence" class="campo" type="date" min="${hoy}">
+        <label>Detalle <span class="mute">(si quiere)</span></label>
+        <textarea id="tDet" class="campo" maxlength="1000"></textarea>
+        <label style="font-weight:400"><input id="tPlomo" type="checkbox"> Es en la planta (mostrar el aviso del plomo)</label>
+        <button type="submit" class="enviar">✔ Guardar la tarea</button>
+        <button type="button" class="suave" onclick="abierto=null;pintar()">Cancelar</button>
+      </form>` : `<button class="enviar" onclick="abierto='tarea';pintar();document.getElementById('tTit').focus()">＋ Nueva tarea</button>`}` : ""}
+    ${avisoCola()}
+    ${TAREAS ? "" : "<p>Cargando…</p>"}
+    ${TAREAS && !pend.length ? '<p class="ok">✔ No hay nada pendiente.</p>' : ""}
+    ${pend.map(tarjetaT).join("")}
+    ${hechas.length ? `<details><summary>Hechas (${hechas.length})</summary>${hechas.slice().reverse().map(tarjetaT).join("")}</details>` : ""}
+    ${esAdmin() ? "" : `<p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`}`;
+}
+function marcar(id, hecha) {
+  const n = document.getElementById("n-" + id);
+  encolar({ tipo: "marcar", id, hecha, nota: n ? n.value.trim() : "" }); pintar();
+}
+function guardarTarea(ev) {
+  ev.preventDefault();
+  const datos = { id: crypto.randomUUID(), titulo: document.getElementById("tTit").value.trim(),
+    asignada_a: document.getElementById("tPara").value, vence: document.getElementById("tVence").value || null,
+    detalle: document.getElementById("tDet").value.trim() || null, aviso_plomo: document.getElementById("tPlomo").checked };
+  abierto = null; encolar({ tipo: "tarea", datos }); pintar();
+}
+async function reasignar(id, nombre) {
+  try { await api(`tareas?id=eq.${id}`, { method: "PATCH", body: { asignada_a: nombre } }); await cargarTareas(); }
+  catch (e) { alert("No hay señal. Intente cuando tenga internet."); }
+  pintar();
+}
+async function borrarTarea(id) {
+  if (!confirm("¿Borrar esta tarea?")) return;
+  try { await api(`tareas?id=eq.${id}`, { method: "DELETE" }); await cargarTareas(); pintar(); }
+  catch (e) { alert("No hay señal. Intente cuando tenga internet."); }
+}
+
 /* ---------- Pantallas ---------- */
 function ir(n) { location.hash = "preguntas/" + Math.max(0, Math.min((PREGUNTAS || []).length + 1, n)); }
 function leerDireccion() {
@@ -275,10 +565,10 @@ function leerDireccion() {
   if (/^\d+$/.test(h)) { seccion = "preguntas"; actual = Number(h); }            // enlaces viejos: #3
   else if ((m = h.match(/^preguntas\/(\d+)$/))) { seccion = "preguntas"; actual = Number(m[1]); }
   else if ((m = h.match(/^avances\/([\w-]+)$/))) { seccion = "avances"; area = m[1]; }
-  else if (["inicio", "preguntas", "plano", "avances"].includes(h)) { seccion = h; if (h === "avances") area = null; }
+  else if (["inicio", "preguntas", "plano", "avances", "gastos", "tareas", "mas"].includes(h)) { seccion = h; if (h === "avances") area = null; }
   else seccion = "inicio";
   localStorage.setItem("pregunta", actual);
-  pintar(); scrollTo(0, 0);
+  abierto = null; pintar(); scrollTo(0, 0); refrescar();
 }
 window.addEventListener("hashchange", leerDireccion);
 async function cargarContenido() {
@@ -292,17 +582,32 @@ async function cargarContenido() {
 async function pintar() {
   const nav = document.getElementById("nav");
   if (!sesion) { nav.classList.add("oculto"); app.innerHTML = login(); return; }
-  if (!PREGUNTAS) {
-    nav.classList.add("oculto"); app.innerHTML = "<p>Cargando las preguntas…</p>";
+  if (!YO) {
+    nav.classList.add("oculto"); app.innerHTML = "<p>Entrando…</p>";
+    try { await cargarYo(); }
+    catch (e) {
+      app.innerHTML = e.rechazo ? '<p class="mal">Este usuario todavía no está en el equipo. Avísele a Jorge.</p><button class="suave" onclick="salir()">Entrar con otro usuario</button>'
+                                : '<p class="mal">No hay señal. Intente cuando tenga internet.</p><button class="suave" onclick="pintar()">Intentar otra vez</button>';
+      return;
+    }
+    refrescar(); procesarCola();
+  }
+  if (!esAdmin()) { nav.classList.add("oculto"); seccion = "tareas"; app.innerHTML = tareas(); return; }
+  nav.classList.remove("oculto");
+  const pestana = ["preguntas", "plano", "avances"].includes(seccion) ? "mas" : seccion;
+  nav.querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.sec === pestana));
+  if (seccion === "gastos") { app.innerHTML = gastos(); return; }
+  if (seccion === "tareas") { app.innerHTML = tareas(); return; }
+  if (seccion === "mas") { app.innerHTML = mas(); return; }
+  if (seccion === "preguntas" && !PREGUNTAS) {
+    app.innerHTML = "<p>Cargando las preguntas…</p>";
     try { await cargarPreguntas(); }
     catch (e) {
-      app.innerHTML = e.rechazo ? '<p class="mal">Este usuario no tiene permiso para ver las preguntas.</p><button class="suave" onclick="salir()">Entrar con otro usuario</button>'
+      app.innerHTML = e.rechazo ? '<p class="mal">Este usuario no tiene permiso para ver las preguntas.</p>'
                                 : '<p class="mal">No hay señal. Intente cuando tenga internet.</p><button class="suave" onclick="pintar()">Intentar otra vez</button>';
       return;
     }
   }
-  nav.classList.remove("oculto");
-  nav.querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.sec === seccion));
   if (!CONTENIDO && seccion !== "preguntas") {   // los resúmenes no impiden contestar si no cargan
     try { await cargarContenido(); } catch (e) { /* se muestra el aviso en la pantalla */ }
   }
@@ -404,15 +709,30 @@ function seccionDe(id) { return (CONTENIDO || []).find(s => s.id === id); }
 const sinContenido = '<p class="mal">No se pudieron cargar los resúmenes (sin señal). Intente más tarde.</p>';
 
 function inicio(lista) {
-  const hechas = new Set(lista.map(r => r.q)).size, s = seccionDe("inicio");
+  const s = seccionDe("inicio"), hoy = hoyISO(), mes = hoy.slice(0, 7);
+  const delMes = (GASTOS && GASTOS.mes === mes) ? GASTOS.filas.concat(gastosEnCola(mes)) : null;
+  const pend = (TAREAS || []).filter(t => t.estado === "pendiente");
+  const vencidas = pend.filter(t => t.vence && t.vence < hoy).length;
+  const porPersona = PERSONAS.map(p => [p.nombre, pend.filter(t => t.asignada_a === p.nombre).length]).filter(x => x[1]);
   return `
-    <h1>Hola, mamá</h1>
-    <a class="area" href="#preguntas"><span class="ico">🎤</span><span><b>Preguntas: ${hechas} de ${PREGUNTAS.length} contestadas</b>
-      <small>${hechas >= PREGUNTAS.length ? "¡Todas listas, gracias!" : "Toque aquí para seguir contestando"}</small></span></a>
+    <h1>${YO.nombre === "Doris" ? "Hola, mamá" : "Hola, " + esc(YO.nombre)}</h1>
+    <a class="area" href="#gastos"><span class="ico">💵</span><span><b>Gastos de ${nombreMes(mes)}: ${delMes ? usd(suma(delMes)) : "…"}</b>
+      <small>${delMes ? delMes.length + (delMes.length === 1 ? " gasto anotado" : " gastos anotados") + " · Toque para anotar otro" : "Cargando…"}</small></span></a>
+    <a class="area" href="#tareas"><span class="ico">✅</span><span><b>Tareas pendientes: ${TAREAS ? pend.length : "…"}</b>
+      <small>${vencidas ? `<span class="rojo">${vencidas} vencida${vencidas > 1 ? "s" : ""}</span> · ` : ""}${porPersona.map(x => x[0] + " " + x[1]).join(" · ") || (TAREAS ? "Nada pendiente" : "Cargando…")}</small></span></a>
+    ${avisoCola()}
+    <a class="area" href="#mas"><span class="ico">📚</span><span><b>Preguntas, plano y avances</b><small>Lo que hemos averiguado de la planta</small></span></a>
+    ${s ? `<div class="texto"><p class="mute">${s.estado || ""}</p>${s.html}</div>` : sinContenido}
+    <p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
+}
+function mas() {
+  return `
+    <h1>Más</h1>
+    <a class="area" href="#preguntas"><span class="ico">🎤</span><span><b>Preguntas de la planta</b>
+      <small>${PREGUNTAS ? PREGUNTAS.length + " preguntas para terminar el plano" : "Para terminar el plano"}</small></span></a>
     <a class="area" href="#plano"><span class="ico">🗺</span><span><b>El plano de la planta</b><small>Desde arriba y en 3D</small></span></a>
     <a class="area" href="#avances"><span class="ico">📚</span><span><b>Lo que hemos averiguado</b><small>Un resumen por tema, sin palabras técnicas</small></span></a>
-    ${s ? `<div class="texto"><p class="mute">${s.estado || ""}</p>${s.html}</div>` : sinContenido}
-    <p class="mute">Entró como ${(sesion.email || "").replace(/[<>&"]/g, "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
+    <p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
 }
 
 function avances() {
@@ -472,8 +792,9 @@ function fin(lista) {
 leerDireccion();
 reintentarTodo();
 // Lo guardado en el teléfono se muestra al instante; si hay señal se trae la versión nueva y se repinta.
-if (sesion) Promise.all([cargarPreguntas(), cargarContenido()])
+if (sesion && YO && esAdmin()) Promise.all([cargarPreguntas(), cargarContenido()])
   .then(() => { if (!(seccion === "preguntas" && actual > 0)) pintar(); }).catch(() => {});
+if (sesion) procesarCola();
 </script>
 </body>
 </html>
