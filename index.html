@@ -525,12 +525,22 @@ function tareas() {
         <button type="submit" class="enviar">✔ Guardar la tarea</button>
         <button type="button" class="suave" onclick="abierto=null;pintar()">Cancelar</button>
       </form>` : `<button class="enviar" onclick="abierto='tarea';pintar();document.getElementById('tTit').focus()">＋ Nueva tarea</button>`}` : ""}
+    ${esAdmin() && filtroT !== "todas" && filtroT !== YO.nombre && pend.length ? `<button class="foto" onclick="tareasPorWhatsApp()">📲 Mandarle a ${esc(filtroT)} sus tareas por WhatsApp</button>` : ""}
     ${avisoCola()}
     ${TAREAS ? "" : "<p>Cargando…</p>"}
     ${TAREAS && !pend.length ? '<p class="ok">✔ No hay nada pendiente.</p>' : ""}
     ${pend.map(tarjetaT).join("")}
     ${hechas.length ? `<details><summary>Hechas (${hechas.length})</summary>${hechas.slice().reverse().map(tarjetaT).join("")}</details>` : ""}
     ${esAdmin() ? "" : `<p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`}`;
+}
+// Doris le avisa a cada quien: arma el texto de sus pendientes y abre WhatsApp para escoger el contacto.
+function tareasPorWhatsApp() {
+  const pend = (TAREAS || []).filter(t => t.asignada_a === filtroT && t.estado === "pendiente");
+  const txt = filtroT + ", estas son sus tareas:\n" + pend.map((t, i) => `${i + 1}. ${t.titulo}`
+    + (t.vence ? " (para el " + fechaCorta(t.vence) + ")" : "")
+    + (t.detalle ? "\n   " + t.detalle : "")
+    + (t.aviso_plomo ? "\n   ⚠ Polvo con plomo: mascarilla N95 y guantes, no comer allá, lavarse al salir." : "")).join("\n");
+  location.href = "https://wa.me/?text=" + encodeURIComponent(txt);
 }
 function marcar(id, hecha) {
   const n = document.getElementById("n-" + id);
