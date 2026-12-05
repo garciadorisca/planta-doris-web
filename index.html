@@ -24,6 +24,9 @@
   .caja { background:var(--tarjeta); border:1px solid var(--borde); border-radius:var(--r); padding:14px 16px; margin:14px 0;
           box-shadow: 0 1px 2px rgba(15,23,42,.05); }
   .caja.aviso { border:2px solid var(--naranja); }
+  .caja.pregunta { padding:16px; }
+  .caja.pregunta.hecha { background:#f0fdf4; border-color:#bbf7d0; }
+  .caja summary { cursor:pointer; font-size:18px; }
   .caja ul { margin:6px 0; padding-left: 22px; }
   .sabemos { color: var(--gris); font-size: 18px; }
   .pide { font-size: 22px; font-weight: 600; }
@@ -947,7 +950,12 @@ async function pintar() {
   if (seccion === "plano") { app.innerHTML = plano(); cargarPlano(); return; }
   if (seccion === "avances") { app.innerHTML = area ? detalleArea(area) : avances(); return; }
   actual = Math.max(0, Math.min(PREGUNTAS.length + 1, actual));
-  if (actual === 0) { app.innerHTML = introPreguntas(lista); return; }
+  if (actual === 0) {
+    app.innerHTML = introPreguntas(lista);
+    app.querySelectorAll("img[data-foto]").forEach(im => fotoUrl(im.dataset.foto)
+      .then(u => im.src = u).catch(() => im.alt = "La foto no cargó (sin señal). Vuelva a abrir esta pantalla."));
+    return;
+  }
   if (actual > PREGUNTAS.length) { app.innerHTML = fin(lista); return; }
   const p = PREGUNTAS[actual - 1];
   const mias = lista.filter(r => r.q === p.n && !(borrador && r.id === borrador.id));
@@ -1102,27 +1110,32 @@ function detalleArea(id) {
 
 function introPreguntas(lista) {
   const hechas = new Set(lista.map(r => r.q));
-  const sigue = PREGUNTAS.find(p => !hechas.has(p.n));
+  const faltan = PREGUNTAS.filter(p => !hechas.has(p.n)).length;
   return `
-    <h1>${PREGUNTAS.length} preguntas de la planta</h1>
-    <p>Con estas medidas terminamos el dibujo de la planta y calculamos cómo arreglar el horno y el humo. Lo que ya se ve en las fotos no se lo pregunto.</p>
-    <div class="chips">${PREGUNTAS.map(x => `<a href="#preguntas/${x.n}" class="${hechas.has(x.n) ? "hecha" : ""}">${hechas.has(x.n) ? "✔" : x.n}</a>`).join("")}</div>
-    <p class="mute">Toque un número para ir directo a esa pregunta. Las verdes ya están contestadas.</p>
-    <button class="grabar" onclick="ir(${sigue ? sigue.n : 1})">${hechas.size ? "Seguir donde quedé →" : "Empezar →"}</button>
-    <div class="caja"><b>Cómo funciona</b><ul>
-      <li>Sale <b>una pregunta a la vez</b>, con su foto.</li>
-      <li>Toque <b>🎤 Grabar respuesta</b>, hable, y toque <b>Parar</b>. Escúchelo y toque <b>✔ Enviar</b>.</li>
-      <li>Si prefiere, <b>escriba</b> la respuesta en el cuadro de abajo y toque <b>✔ Enviar lo escrito</b>.</li>
-      <li>Diga la medida completa: "cuatro metros con treinta", "ochenta centímetros".</li>
-      <li>Si algo no se alcanza, dígalo en el audio y pase a la siguiente. No pasa nada.</li>
-      <li>Puede parar y seguir otro día: la página recuerda dónde quedó.</li>
-    </ul></div>
+    <h1>Mamá: ${PREGUNTAS.length} cosas por medir</h1>
+    <p class="sabemos">${faltan ? `Faltan ${faltan}.` : "¡Ya están todas contestadas!"} Aquí abajo están todas, cada una con su dibujo. Lea la que va a hacer y toque <b>Contestar</b>. Hágalas con la planta fría.</p>
     <div class="caja aviso"><b>Cuidado: el polvo de la planta tiene plomo</b><ul>
       <li>Mascarilla N95 todo el tiempo, guantes y ropa que se lava aparte.</li>
       <li>No entrar a las bodegas, no barrer, no subirse a techos ni a los tubos. Todo se mide desde el piso.</li>
       <li>No comer ni beber allá. Al salir, lavarse manos y cara.</li>
     </ul></div>
-    <p><b>Qué llevar:</b> cinta métrica larga (20 o 30 metros), el teléfono cargado y alguien que ayude.</p>`;
+    <p><b>Qué llevar:</b> cinta métrica larga (20 o 30 metros), el teléfono cargado y alguien que ayude.</p>
+    ${PREGUNTAS.map(p => `
+      <div class="caja pregunta ${hechas.has(p.n) ? "hecha" : ""}">
+        <div class="num">Pregunta ${p.n} de ${PREGUNTAS.length}${hechas.has(p.n) ? " · ✔ ya contestada" : ""}</div>
+        <h2>${p.titulo}</h2>
+        ${p.sabemos ? `<p class="sabemos">${p.sabemos}</p>` : ""}
+        <p class="pide">${p.pide}</p>
+        <div class="fotos">${p.fotos.map(f => `<img data-foto="${f}" alt="Cargando el dibujo…" onclick="zoom(this.src)">`).join("")}</div>
+        <button class="grabar" onclick="ir(${p.n})">${hechas.has(p.n) ? "Ver o repetir esta →" : "🎤 Contestar esta →"}</button>
+      </div>`).join("")}
+    <details class="caja"><summary><b>Cómo se contesta</b></summary><ul>
+      <li>Toque <b>🎤 Grabar respuesta</b>, hable, y toque <b>Parar</b>. Escúchelo y toque <b>✔ Enviar</b>.</li>
+      <li>Si prefiere, <b>escriba</b> la respuesta en el cuadro y toque <b>✔ Enviar lo escrito</b>.</li>
+      <li>Diga la medida completa: "cuatro metros con treinta", "ochenta centímetros".</li>
+      <li>Si algo no se alcanza, dígalo en el audio y pase a la siguiente. No pasa nada.</li>
+      <li>Puede parar y seguir otro día: la página recuerda lo que ya contestó.</li>
+    </ul></details>`;
 }
 function fin(lista) {
   const malas = lista.filter(r => r.estado !== "enviado").length;
