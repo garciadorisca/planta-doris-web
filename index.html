@@ -898,12 +898,21 @@ function leerDireccion() {
   if (/^\d+$/.test(h)) { seccion = "preguntas"; actual = Number(h); }            // enlaces viejos: #3
   else if ((m = h.match(/^preguntas\/(\d+)$/))) { seccion = "preguntas"; actual = Number(m[1]); }
   else if ((m = h.match(/^avances\/([\w-]+)$/))) { seccion = "avances"; area = m[1]; }
+  else if ((m = h.match(/^informes\/(\d+)$/))) { seccion = "informes"; informe = Number(m[1]); }
+  else if (h === "informes") { seccion = "informes"; informe = null; }
   else if (["inicio", "preguntas", "plano", "avances", "gastos", "tareas", "mas", "hablar"].includes(h)) { seccion = h; if (h === "avances") area = null; }
   else seccion = "inicio";
   localStorage.setItem("pregunta", actual);
   abierto = null; pintar(); scrollTo(0, 0); refrescar();
 }
 window.addEventListener("hashchange", leerDireccion);
+let INFORMES = null, informe = null, buscaInf = "";
+async function bajarArchivo(nombre) {
+  const res = await fetch(`${SUPA.url}/storage/v1/object/authenticated/${SUPA.bucket}/fotos/${nombre}`,
+    { headers: { apikey: SUPA.anon, Authorization: `Bearer ${await token()}` }, cache: "no-store" });
+  if (!res.ok) throw new Error(res.status);
+  return res;
+}
 async function cargarContenido() {
   const res = await fetch(`${SUPA.url}/storage/v1/object/authenticated/${SUPA.bucket}/fotos/contenido.json`,
     { headers: { apikey: SUPA.anon, Authorization: `Bearer ${await token()}` }, cache: "no-store" });
@@ -930,11 +939,20 @@ async function pintar() {
   nav.classList.remove("oculto");
   const denso = seccion === "gastos" && vistaContable();
   document.body.classList.toggle("denso", denso); document.body.classList.toggle("ancho", denso);
-  const pestana = ["preguntas", "plano", "avances"].includes(seccion) ? "mas" : seccion;
+  const pestana = ["preguntas", "plano", "avances", "informes"].includes(seccion) ? "mas" : seccion;
   nav.querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.sec === pestana));
   if (seccion === "gastos") { app.innerHTML = gastos(); return; }
   if (seccion === "tareas") { app.innerHTML = tareas(); return; }
   if (seccion === "mas") { app.innerHTML = mas(); return; }
+  if (seccion === "informes") {
+    if (!INFORMES) {
+      app.innerHTML = "<p>Cargando los informes…</p>";
+      try { INFORMES = await (await bajarArchivo("informes.json")).json(); }
+      catch (e) { app.innerHTML = '<a class="volver" href="#mas">← Más</a><p class="mal">No se pudieron cargar los informes (sin señal). Intente más tarde.</p>'; return; }
+    }
+    app.innerHTML = informe === null ? informes() : detalleInforme(informe);
+    return;
+  }
   if (seccion === "hablar") {   // charla libre: no depende de las preguntas ni de los resúmenes
     actual = CHARLA;
     const lista = await todas();
@@ -1114,7 +1132,50 @@ function mas() {
       <small>${PREGUNTAS ? PREGUNTAS.length + " preguntas para terminar el plano" : "Para terminar el plano"}</small></span></a>
     <a class="area" href="#plano"><span class="ico">🗺</span><span><b>El plano de la planta</b><small>Desde arriba y en 3D</small></span></a>
     <a class="area" href="#avances"><span class="ico">📚</span><span><b>Lo que hemos averiguado</b><small>Un resumen por tema, sin palabras técnicas</small></span></a>
+    <a class="area" href="#informes"><span class="ico">🗂</span><span><b>Informes completos</b><small>Los estudios largos, con palabras técnicas</small></span></a>
     <p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
+}
+
+// Informes completos (lo que antes era tablero.html): se bajan del balde al entrar a esta pantalla.
+function listaInformes() {
+  const q = buscaInf.trim().toLowerCase();
+  let grupo = null, out = "";
+  INFORMES.forEach((d, i) => {
+    if (q && !(d.titulo + " " + (d.html || "")).toLowerCase().includes(q)) return;
+    if (d.grupo !== grupo) { grupo = d.grupo; out += `<h2>${esc(grupo)}</h2>`; }
+    out += `<a class="area" href="#informes/${i}"><span class="ico">${d.pagina ? "🧮" : "📄"}</span><span><b>${esc(d.titulo)}</b><small>${esc(d.ruta)}</small></span></a>`;
+  });
+  return out || '<p class="mute">Ningún informe tiene esas palabras.</p>';
+}
+function informes() {
+  return `
+    <a class="volver" href="#mas">← Más</a>
+    <h1>Informes completos</h1>
+    <p class="mute">${INFORMES.length} informes. Son los estudios largos; el resumen sencillo de cada tema está en «Lo que hemos averiguado».</p>
+    <input class="clave" style="font-size:18px" type="search" placeholder="Buscar una palabra…" value="${esc(buscaInf)}"
+      oninput="buscaInf=this.value;document.getElementById('listaInf').innerHTML=listaInformes()">
+    <div id="listaInf">${listaInformes()}</div>`;
+}
+function detalleInforme(i) {
+  const d = INFORMES[i];
+  if (!d) return '<a class="volver" href="#informes">← Todos los informes</a><p class="mal">Ese informe ya no existe.</p>';
+  if (d.pagina) return `
+    <a class="volver" href="#informes">← Todos los informes</a>
+    <h1>${esc(d.titulo)}</h1>
+    <p>Es una página aparte. Para volver aquí, use el botón «atrás» del teléfono.</p>
+    <button onclick="abrirPagina('${esc(d.pagina)}', this)">Abrir</button>`;
+  return `
+    <a class="volver" href="#informes">← Todos los informes</a>
+    <p class="mute">${esc(d.grupo)} · ${esc(d.ruta)}</p>
+    <div class="texto">${d.html}</div>
+    <a class="volver" href="#informes">← Todos los informes</a>`;
+}
+async function abrirPagina(nombre, boton) {
+  boton.disabled = true; boton.textContent = "Abriendo…";
+  try {
+    const texto = await (await bajarArchivo(nombre)).text();
+    location.href = URL.createObjectURL(new Blob([texto], { type: "text/html" }));
+  } catch (e) { boton.disabled = false; boton.textContent = "No abrió (sin señal). Tocar para intentar otra vez"; }
 }
 
 function avances() {
