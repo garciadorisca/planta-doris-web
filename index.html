@@ -170,17 +170,79 @@
   table.datos .icono:focus-visible { outline: 2px solid var(--foco); }
   .vacio { padding: 28px; text-align:center; color: var(--mute); }
   .form-lado { max-width: 560px; }
+
+  /* ---------- Tablero de decisiones (vista de dirección): sobrio, denso, pizarra + verde ---------- */
+  body.dir { --primario:#0f172a; --primario-2:#334155; --foco:#0f766e; --fondo:#f8fafc; --borde:#e2e8f0; --acento:#047857;
+             font-size:16px; line-height:1.55; }
+  body.dir main { max-width: 1120px; padding: 20px 20px 110px; }
+  body.dir h1 { font-size: 26px; letter-spacing:-.02em; margin: 0 0 4px; }
+  body.dir h2 { font-size: 13px; text-transform:uppercase; letter-spacing:.08em; color:var(--gris); margin: 28px 0 10px; font-weight:700; }
+  body.dir .texto h2 { font-size: 20px; text-transform:none; letter-spacing:0; color:var(--texto); }
+  body.dir .texto { max-width: 76ch; }
+  body.dir a { color: var(--acento); }
+  body.dir .tabs a { color: var(--gris); }
+  body.dir .area { color: var(--texto); }
+  body.dir .tabs a.on { color: var(--primario); box-shadow: inset 0 3px 0 var(--acento); }
+  body.dir .tabs div { max-width: 1120px; }
+  body.dir .area { padding: 12px 16px; margin: 8px 0; border-radius: 10px; }
+  body.dir .area b { font-size: 16px; } body.dir .area small { font-size: 13px; } body.dir .area .ico { font-size: 22px; }
+  body.dir .volver { color: var(--acento); }
+  body.dir input.clave { font-size: 16px; padding: 10px 12px; border-width:1px; border-radius: 8px; }
+  @media (min-width: 900px) {
+    body.dir .tabs { top:0; bottom:auto; border-top:0; border-bottom:1px solid var(--borde); padding:0; }
+    body.dir .tabs div { justify-content:flex-start; gap: 4px; padding: 0 20px; }
+    body.dir .tabs a { flex:0 0 auto; display:flex; align-items:center; gap:8px; padding: 0 16px; min-height:52px; font-size:15px; }
+    body.dir .tabs a svg { margin:0; width:20px; height:20px; }
+    body.dir .tabs a.on { box-shadow: inset 0 -3px 0 var(--acento); }
+    body.dir main { padding-top: 76px; padding-bottom: 40px; }
+  }
+  .td-cab { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap: 8px 24px; padding-bottom: 14px; border-bottom: 2px solid var(--primario); }
+  .td-cab p { margin:0; color:var(--gris); max-width: 70ch; }
+  .td-cab .fecha { font-size:13px; color:var(--mute); font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .td-kpis { display:grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 16px 0 4px; background:#fff; border:1px solid var(--borde); border-radius: 10px; overflow:hidden; }
+  .td-kpis > div { padding: 14px 16px; border-right:1px solid var(--borde); }
+  .td-kpis > div:last-child { border-right:0; }
+  .td-kpis .v { font-size: 30px; font-weight:800; line-height:1; font-variant-numeric: tabular-nums; letter-spacing:-.02em; }
+  .td-kpis .et { font-size: 12px; color:var(--gris); margin-top:6px; font-weight:600; }
+  @media (max-width: 640px) { .td-kpis { grid-template-columns: repeat(2, 1fr); } .td-kpis > div:nth-child(2) { border-right:0; } .td-kpis > div:nth-child(-n+2) { border-bottom:1px solid var(--borde); } }
+  .td-lista { display:grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items:start; }
+  .dec { background:#fff; border:1px solid var(--borde); border-left: 4px solid var(--mute); border-radius: 10px; padding: 14px 16px; }
+  .dec.decidir { border-left-color: #b45309; } .dec.dato { border-left-color: #1d4ed8; }
+  .dec.estudio { border-left-color: #6d28d9; } .dec.decidida { border-left-color: var(--verde); }
+  .dec .est { display:inline-flex; align-items:center; gap:6px; font-size: 11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding: 3px 9px; border-radius: 999px; }
+  .dec.decidir .est { background:#fef3c7; color:#92400e; } .dec.dato .est { background:#dbeafe; color:#1e40af; }
+  .dec.estudio .est { background:#ede9fe; color:#5b21b6; } .dec.decidida .est { background:#d1fae5; color:#065f46; }
+  .dec h3 { font-size: 18px; line-height:1.3; margin: 10px 0 4px; letter-spacing:-.01em; }
+  .dec .preg { color: var(--gris); margin: 0 0 10px; }
+  .dec .rec { background:#f8fafc; border-radius: 8px; padding: 10px 12px; margin: 0 0 8px; }
+  .dec .rot { display:block; font-size: 11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin-bottom:2px; }
+  .dec ul { margin: 2px 0 8px; padding-left: 18px; } .dec li { margin: 2px 0; }
+  .dec details { border-top:1px solid var(--borde); margin-top: 8px; }
+  .dec summary { font-size: 14px; padding: 10px 0 6px; min-height: 44px; display:flex; align-items:center; color: var(--acento); list-style:none; }
+  .dec summary::-webkit-details-marker { display:none; }
+  .dec summary::after { content:"+"; margin-left:auto; font-size:20px; font-weight:400; color:var(--mute); }
+  .dec details[open] summary::after { content:"\2212"; }
+  .dec .op { border:1px solid var(--borde); border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
+  .dec .op b { display:block; margin-bottom: 2px; }
+  .dec .op .f { color:#065f46; } .dec .op .c { color:#991b1b; }
+  .dec .pie { display:flex; flex-wrap:wrap; gap: 4px 14px; font-size: 13px; color:var(--mute); margin-top: 8px; }
+  .dec .pie b { color: var(--texto); font-weight:600; }
+  .dec .inf { display:inline-block; font-size: 13px; font-weight:600; margin: 6px 12px 0 0; }
+  table.td-medir { border-collapse: collapse; width:100%; background:#fff; border:1px solid var(--borde); border-radius:10px; overflow:hidden; font-size: 14px; }
+  table.td-medir th { text-align:left; font-size: 11px; text-transform:uppercase; letter-spacing:.06em; color:var(--gris); background:#f8fafc; padding: 9px 12px; border-bottom:1px solid var(--borde); }
+  table.td-medir td { padding: 10px 12px; border-bottom:1px solid var(--borde); vertical-align:top; }
+  table.td-medir tr:last-child td { border-bottom:0; }
+  @media (max-width: 640px) { table.td-medir thead { display:none; } table.td-medir td { display:block; border:0; padding: 2px 12px; }
+    table.td-medir td:first-child { font-weight:700; padding-top: 10px; } table.td-medir td:last-child { padding-bottom: 10px; border-bottom:1px solid var(--borde); color:var(--gris); } }
+  .td-acc { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .td-acc a { display:block; background:#fff; border:1px solid var(--borde); border-radius:10px; padding: 12px 14px; color:var(--texto) !important; text-decoration:none; transition: border-color .15s; }
+  .td-acc a:hover { border-color: var(--primario-2); }
+  .td-acc b { display:block; } .td-acc small { color:var(--mute); font-size:13px; }
 </style>
 </head>
 <body>
 <main id="app"></main>
-<nav class="tabs oculto" id="nav"><div>
-  <a href="#inicio" data-sec="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
-  <a href="#gastos" data-sec="gastos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg>Gastos</a>
-  <a href="#tareas" data-sec="tareas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>Tareas</a>
-  <a href="#hablar" data-sec="hablar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Hablar</a>
-  <a href="#mas" data-sec="mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>Más</a>
-</div></nav>
+<nav class="tabs oculto" id="nav" aria-label="Secciones"><div></div></nav>
 <div id="zoom"><button onclick="this.parentNode.style.display='none'">Cerrar ✕</button><img alt=""></div>
 <input type="file" id="archivo" accept="image/*" multiple class="oculto">
 
@@ -434,6 +496,7 @@ async function cargarTareas() {
 async function refrescar() {
   if (!sesion || !YO) return;
   try {
+    if (esAdmin() && seccion === "inicio" && esDireccion()) return;
     if (esAdmin() && seccion === "inicio") await Promise.all([cargarGastos(), cargarTareas()]);
     else if (esAdmin() && seccion === "gastos") await cargarGastos();
     else if (seccion === "tareas" || !esAdmin()) await cargarTareas();
@@ -887,6 +950,20 @@ async function borrarTarea(id) {
   catch (e) { alert("No hay señal. Intente cuando tenga internet."); }
 }
 
+
+/* ---------- Navegación: la dirección (Jorge) ve el tablero de decisiones; Doris, lo de siempre ---------- */
+const NAV_ICO = {"inicio": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>", "gastos": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"20\" height=\"13\" rx=\"2\"/><circle cx=\"12\" cy=\"12.5\" r=\"2.5\"/><path d=\"M6 10v5M18 10v5\"/></svg>", "tareas": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><path d=\"m8 12 3 3 5-6\"/></svg>", "hablar": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v4\"/></svg>", "mas": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16M4 12h16M4 19h16\"/></svg>", "plano": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "avances": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21a2 2 0 0 1 2-2h13v2H6\"/></svg>", "informes": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h6\"/></svg>", "decisiones": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/></svg>"};
+const NAV = { sencilla: [["inicio", "inicio", "Inicio"], ["gastos", "gastos", "Gastos"], ["tareas", "tareas", "Tareas"], ["hablar", "hablar", "Hablar"], ["mas", "mas", "Más"]],
+              direccion: [["inicio", "decisiones", "Decisiones"], ["plano", "plano", "Plano"], ["avances", "avances", "Hallazgos"], ["informes", "informes", "Informes"], ["mas", "mas", "Más"]] };
+const esDireccion = () => esAdmin() && YO.nombre !== "Doris";
+function pintarNav() {
+  const d = esDireccion(), items = NAV[d ? "direccion" : "sencilla"];
+  document.body.classList.toggle("dir", d && !document.body.classList.contains("denso"));
+  const pestana = items.some(i => i[0] === seccion) ? seccion : "mas";
+  document.querySelector("#nav div").innerHTML = items.map(([sec, ic, nombre]) =>
+    `<a href="#${sec}" class="${sec === pestana ? "on" : ""}"${sec === pestana ? ' aria-current="page"' : ""}>${NAV_ICO[ic]}${nombre}</a>`).join("");
+}
+
 /* ---------- Pantallas ---------- */
 function ir(n) { location.hash = "preguntas/" + Math.max(0, Math.min((PREGUNTAS || []).length + 1, n)); }
 function leerDireccion() {
@@ -899,6 +976,7 @@ function leerDireccion() {
   else if ((m = h.match(/^preguntas\/(\d+)$/))) { seccion = "preguntas"; actual = Number(m[1]); }
   else if ((m = h.match(/^avances\/([\w-]+)$/))) { seccion = "avances"; area = m[1]; }
   else if ((m = h.match(/^informes\/(\d+)$/))) { seccion = "informes"; informe = Number(m[1]); }
+  else if ((m = h.match(/^informes\/r\/(.+)$/))) { seccion = "informes"; informe = m[1]; }
   else if (h === "informes") { seccion = "informes"; informe = null; }
   else if (["inicio", "preguntas", "plano", "avances", "gastos", "tareas", "mas", "hablar"].includes(h)) { seccion = h; if (h === "avances") area = null; }
   else seccion = "inicio";
@@ -923,7 +1001,7 @@ async function cargarContenido() {
 
 async function pintar() {
   const nav = document.getElementById("nav");
-  document.body.classList.remove("denso", "ancho");
+  document.body.classList.remove("denso", "ancho", "dir");
   if (!sesion) { nav.classList.add("oculto"); app.innerHTML = login(); return; }
   if (!YO) {
     nav.classList.add("oculto"); app.innerHTML = "<p>Entrando…</p>";
@@ -939,8 +1017,7 @@ async function pintar() {
   nav.classList.remove("oculto");
   const denso = seccion === "gastos" && vistaContable();
   document.body.classList.toggle("denso", denso); document.body.classList.toggle("ancho", denso);
-  const pestana = ["preguntas", "plano", "avances", "informes"].includes(seccion) ? "mas" : seccion;
-  nav.querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.sec === pestana));
+  pintarNav();
   if (seccion === "gastos") { app.innerHTML = gastos(); return; }
   if (seccion === "tareas") { app.innerHTML = tareas(); return; }
   if (seccion === "mas") { app.innerHTML = mas(); return; }
@@ -950,6 +1027,7 @@ async function pintar() {
       try { INFORMES = await (await bajarArchivo("informes.json")).json(); }
       catch (e) { app.innerHTML = '<a class="volver" href="#mas">← Más</a><p class="mal">No se pudieron cargar los informes (sin señal). Intente más tarde.</p>'; return; }
     }
+    if (typeof informe === "string") informe = INFORMES.findIndex(d => d.ruta === informe);
     app.innerHTML = informe === null ? informes() : detalleInforme(informe);
     return;
   }
@@ -975,6 +1053,11 @@ async function pintar() {
     try { await cargarContenido(); } catch (e) { /* se muestra el aviso en la pantalla */ }
   }
   const lista = await todas();
+  if (seccion === "inicio" && esDireccion()) {
+    if (!DECISIONES) { try { DECISIONES = await (await bajarArchivo("decisiones.json")).json(); localStorage.setItem("decisiones", JSON.stringify(DECISIONES)); } catch (e) { /* aviso en pantalla */ } }
+    else bajarArchivo("decisiones.json").then(r => r.json()).then(d => { const n = JSON.stringify(d); if (n !== JSON.stringify(DECISIONES)) { DECISIONES = d; localStorage.setItem("decisiones", n); if (seccion === "inicio") pintar(); } }).catch(() => {});
+    app.innerHTML = tablero(lista); return;
+  }
   if (seccion === "inicio") { app.innerHTML = inicio(lista); return; }
   if (seccion === "plano") { app.innerHTML = plano(); cargarPlano(); return; }
   if (seccion === "avances") { app.innerHTML = area ? detalleArea(area) : avances(); return; }
@@ -1101,6 +1184,60 @@ async function cargarPlano() {
   }
 }
 
+
+/* ---------- Tablero de decisiones (dirección) ---------- */
+let DECISIONES = JSON.parse(localStorage.getItem("decisiones") || "null");
+const ESTADOS = { decidir: "Para decidir ya", dato: "Falta un dato", estudio: "En estudio", decidida: "Decidida" };
+const ORDEN_EST = ["decidir", "dato", "estudio", "decidida"];
+function fechaLarga(f) { return f ? `${Number(f.slice(8, 10))} de ${MESES[Number(f.slice(5, 7)) - 1]} de ${f.slice(0, 4)}` : ""; }
+function tarjetaDecision(d) {
+  return `<article class="dec ${esc(d.estado)}">
+    <span class="est">${ESTADOS[d.estado] || esc(d.estado)}</span>
+    <h3>${esc(d.titulo)}</h3>
+    <p class="preg">${esc(d.pregunta)}</p>
+    <div class="rec"><span class="rot">${d.estado === "decidida" ? "Decisión" : "Recomendación"}</span>${esc(d.recomendacion)}</div>
+    ${d.falta && d.falta.length ? `<span class="rot">Falta para decidir</span><ul>${d.falta.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    <div class="pie"><span>Sigue: <b>${esc(d.paso)}</b></span><span>Responde: <b>${esc(d.quien)}</b></span></div>
+    <details><summary>Por qué y qué opciones hay</summary>
+      <p>${esc(d.por_que)}</p>
+      ${(d.opciones || []).map(o => `<div class="op"><b>${esc(o.nombre)}</b><span class="f">A favor: ${esc(o.favor)}</span><br><span class="c">En contra: ${esc(o.contra)}</span></div>`).join("")}
+      ${(d.informes || []).map(r => `<a class="inf" href="#informes/r/${esc(r)}">Leer el informe →</a>`).join("")}
+    </details>
+  </article>`;
+}
+function tablero(lista) {
+  const D = DECISIONES;
+  if (!D) return `<h1>Decisiones de la planta</h1><p class="mal">No se pudieron cargar las decisiones (sin señal).</p><button class="suave" onclick="pintar()">Intentar otra vez</button>`;
+  const ds = D.decisiones.slice().sort((a, b) => ORDEN_EST.indexOf(a.estado) - ORDEN_EST.indexOf(b.estado));
+  const n = e => ds.filter(d => d.estado === e).length;
+  const hechas = new Set((lista || []).map(r => r.q));
+  const sinResp = PREGUNTAS ? PREGUNTAS.filter(p => !hechas.has(p.n)).length : null;
+  const grupo = (e, titulo) => { const g = ds.filter(d => d.estado === e); return g.length ? `<h2>${titulo} · ${g.length}</h2><div class="td-lista">${g.map(tarjetaDecision).join("")}</div>` : ""; };
+  return `
+    <header class="td-cab"><div><h1>Decisiones de la planta</h1><p>${esc(D.objetivo)}</p></div><span class="fecha">Al ${fechaLarga(D.fecha)}</span></header>
+    <div class="td-kpis">
+      <div><div class="v">${n("decidir")}</div><div class="et">Para decidir ya</div></div>
+      <div><div class="v">${n("dato")}</div><div class="et">Esperan un dato de la planta</div></div>
+      <div><div class="v">${n("estudio")}</div><div class="et">En estudio</div></div>
+      <div><div class="v">${n("decidida")}</div><div class="et">Decididas</div></div>
+    </div>
+    ${avisoCola()}
+    ${grupo("decidir", "Para decidir ya")}
+    ${grupo("dato", "Esperan un dato de la planta")}
+    ${grupo("estudio", "En estudio")}
+    <h2>Qué falta medir en la planta</h2>
+    <table class="td-medir"><thead><tr><th>Qué</th><th>Dónde</th><th>Para qué decisión</th></tr></thead>
+      <tbody>${(D.medir || []).map(m => `<tr><td>${esc(m.que)}</td><td>${esc(m.donde)}</td><td>${esc(m.para)}</td></tr>`).join("")}</tbody></table>
+    ${grupo("decidida", "Decididas")}
+    <h2>Respaldo</h2>
+    <div class="td-acc">
+      <a href="#plano"><b>Plano de la planta</b><small>Desde arriba y en 3D</small></a>
+      <a href="#avances"><b>Hallazgos por tema</b><small>Resumen corto de cada área</small></a>
+      <a href="#informes"><b>Informes completos</b><small>Los estudios con sus fuentes</small></a>
+      <a href="#preguntas"><b>Preguntas a mi mamá</b><small>${sinResp === null ? "Lo que se le ha pedido medir" : sinResp + " sin contestar"}</small></a>
+    </div>`;
+}
+
 function seccionDe(id) { return (CONTENIDO || []).find(s => s.id === id); }
 const sinContenido = '<p class="mal">No se pudieron cargar los resúmenes (sin señal). Intente más tarde.</p>';
 
@@ -1126,6 +1263,15 @@ function inicio(lista) {
     <p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
 }
 function mas() {
+  if (esDireccion()) return `
+    <h1>Más</h1>
+    <h2>Con mi mamá</h2>
+    <a class="area" href="#preguntas"><span><b>Preguntas a mi mamá</b><small>Lo que se le pidió medir y lo que ha contestado</small></span></a>
+    <a class="area" href="#hablar"><span><b>Mensajes</b><small>Audios, fotos y notas sueltas</small></span></a>
+    <h2>Operación (todavía sin uso)</h2>
+    <a class="area" href="#gastos"><span><b>Gastos</b><small>Se activa cuando empiece a moverse plata</small></span></a>
+    <a class="area" href="#tareas"><span><b>Tareas</b><small>Se activa cuando haya gente a quien asignar</small></span></a>
+    <p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
   return `
     <h1>Más</h1>
     <a class="area" href="#preguntas"><span class="ico">🎤</span><span><b>Preguntas de la planta</b>
@@ -1149,7 +1295,7 @@ function listaInformes() {
 }
 function informes() {
   return `
-    <a class="volver" href="#mas">← Más</a>
+    ${esDireccion() ? "" : '<a class="volver" href="#mas">← Más</a>'}
     <h1>Informes completos</h1>
     <p class="mute">${INFORMES.length} informes. Son los estudios largos; el resumen sencillo de cada tema está en «Lo que hemos averiguado».</p>
     <input class="clave" style="font-size:18px" type="search" placeholder="Buscar una palabra…" value="${esc(buscaInf)}"
