@@ -2,7 +2,8 @@
 // Scripts clásicos (no módulos): comparten las variables globales y se cargan en orden desde index.html.
 /* ---------- Navegación: la dirección (Jorge) ve el tablero de decisiones; Doris, lo de siempre ---------- */
 const NAV_ICO = {"inicio": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>", "gastos": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"20\" height=\"13\" rx=\"2\"/><circle cx=\"12\" cy=\"12.5\" r=\"2.5\"/><path d=\"M6 10v5M18 10v5\"/></svg>", "tareas": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><path d=\"m8 12 3 3 5-6\"/></svg>", "hablar": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v4\"/></svg>", "mas": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16M4 12h16M4 19h16\"/></svg>", "plano": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "avances": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21a2 2 0 0 1 2-2h13v2H6\"/></svg>", "informes": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h6\"/></svg>", "decisiones": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/></svg>"};
-const NAV = { sencilla: [["inicio", "inicio", "Inicio"], ["gastos", "gastos", "Gastos"], ["tareas", "tareas", "Tareas"], ["hablar", "hablar", "Hablar"], ["mas", "mas", "Más"]],
+// Gastos y tareas quedan ocultos para Doris hasta que haya operación (Jorge, 2026-12-19); siguen en Más → Operación para la dirección.
+const NAV = { sencilla: [["inicio", "inicio", "Inicio"], ["preguntas", "tareas", "Preguntas"], ["plano", "plano", "Plano"], ["hablar", "hablar", "Hablar"], ["mas", "mas", "Más"]],
               direccion: [["inicio", "decisiones", "Decisiones"], ["mapa", "mapa", "Mapa"], ["plano", "plano", "Plano"], ["informes", "informes", "Informes"], ["mas", "mas", "Más"]] };
 NAV_ICO.mapa = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"6\" r=\"2.5\"/><circle cx=\"19\" cy=\"6\" r=\"2.5\"/><circle cx=\"12\" cy=\"18\" r=\"2.5\"/><path d=\"M7.5 6h9M6.3 8.2l4.4 7.6M17.7 8.2l-4.4 7.6\"/></svg>";
 const esDireccion = () => esAdmin() && YO.nombre !== "Doris";
@@ -124,20 +125,24 @@ async function pintar() {
   const p = PREGUNTAS[actual - 1];
   const mias = lista.filter(r => r.q === p.n && !(borrador && r.id === borrador.id));
   const hechas = new Set(lista.map(r => r.q));
+  // Solo se recorren las que faltan (las «contestada» de datos/preguntas.json no salen).
+  const vis = PREGUNTAS.filter(x => !x.contestada || x.n === p.n), pos = vis.findIndex(x => x.n === p.n);
+  const ant = pos > 0 ? vis[pos - 1].n : 0, sig = pos < vis.length - 1 ? vis[pos + 1].n : PREGUNTAS.length + 1;
   app.innerHTML = `
-    <div class="chips">${PREGUNTAS.map(x => `<a href="#preguntas/${x.n}" class="${x.n === p.n ? "on" : hechas.has(x.n) ? "hecha" : ""}">${hechas.has(x.n) && x.n !== p.n ? "✔" : x.n}</a>`).join("")}</div>
-    <div class="num">Pregunta ${p.n} de ${PREGUNTAS.length}</div>
+    <a class="volver" href="#preguntas">← Todas las que faltan</a>
+    <div class="chips">${vis.map((x, i) => `<a href="#preguntas/${x.n}" class="${x.n === p.n ? "on" : hechas.has(x.n) ? "hecha" : ""}">${hechas.has(x.n) && x.n !== p.n ? "✔" : i + 1}</a>`).join("")}</div>
+    <div class="num">${pos + 1} de ${vis.length}</div>
     <h2>${p.titulo}</h2>
     ${p.sabemos ? `<p class="sabemos">${p.sabemos}</p>` : ""}
-    <p class="pide">${p.pide}</p>
+    ${textoPide(p.pide)}
     <div class="fotos">${p.fotos.map(f => `<img data-foto="${f}" alt="Cargando la foto…" onclick="zoom(this.src)">`).join("")}</div>
     ${p.fotos.length ? '<p class="sabemos">Toque la foto para verla grande.</p>' : ""}
     <div id="avisoMic"></div>
     ${controles(p)}
     ${mias.length ? "<h3>Lo que ya mandó</h3>" + mias.map(tarjeta).join("") : ""}
     <div class="fila" style="margin-top:18px">
-      <button class="suave" onclick="ir(${p.n - 1})">← Anterior</button>
-      <button class="suave" onclick="ir(${p.n + 1})">${p.n === PREGUNTAS.length ? "Terminar ✔" : "Siguiente →"}</button>
+      <button class="suave" onclick="ir(${ant})">← Anterior</button>
+      <button class="suave" onclick="ir(${sig})">${pos === vis.length - 1 ? "Terminar ✔" : "Siguiente →"}</button>
     </div>`;
   mias.forEach(r => { const a = document.getElementById("a" + r.id); if (a && r.tipo !== "texto") a.src = URL.createObjectURL(r.blob); });
   app.querySelectorAll("img[data-foto]").forEach(im => fotoUrl(im.dataset.foto)

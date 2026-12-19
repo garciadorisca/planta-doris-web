@@ -56,24 +56,33 @@ function tablero(lista) {
 function seccionDe(id) { return (CONTENIDO || []).find(s => s.id === id); }
 const sinContenido = '<p class="mal">No se pudieron cargar los resúmenes (sin señal). Intente más tarde.</p>';
 
+// Preguntas que faltan: las marcadas «contestada» en datos/preguntas.json (lo decide Jorge) y las ya mandadas desde este teléfono no se muestran.
+function pendientes(lista) {
+  const hechas = new Set((lista || []).map(r => r.q));
+  return (PREGUNTAS || []).filter(p => !p.contestada && !hechas.has(p.n));
+}
+// Los diagramas son páginas aparte que se bajan del balde (las arma hoja_medicion.py).
+const DIAGRAMAS = [["pag-diagrama-hoy.html", "La planta como está hoy", "Por dónde pasa el humo y los nueve sitios donde se va a medir"],
+                   ["pag-diagrama-proceso.html", "El proceso, paso a paso", "De la batería que llega al plomo que sale"]];
+function enlacesDiagramas() {
+  return DIAGRAMAS.map(([pag, tit, sub]) =>
+    `<a class="area" href="#" onclick="abrirPagina('${pag}', this.querySelector('b'));return false"><span class="ico">🧭</span><span><b>${tit}</b><small>${sub}</small></span></a>`).join("");
+}
 function inicio(lista) {
-  const s = seccionDe("inicio"), hoy = hoyISO(), mes = hoy.slice(0, 7);
-  const delMes = filasMes(mes);
-  const pend = (TAREAS || []).filter(t => t.estado === "pendiente");
-  const vencidas = pend.filter(t => t.vence && t.vence < hoy).length;
-  const porPersona = PERSONAS.map(p => [p.nombre, pend.filter(t => t.asignada_a === p.nombre).length]).filter(x => x[1]);
+  const s = seccionDe("inicio");
+  const faltan = PREGUNTAS ? pendientes(lista).length : null;
   return `
     <h1>${YO.nombre === "Doris" ? "Hola, mamá" : "Hola, " + esc(YO.nombre)}</h1>
-    ${PREGUNTAS ? (() => { const hechas = new Set((lista || []).map(r => r.q)); const faltan = PREGUNTAS.filter(p => !hechas.has(p.n)).length;
-      return `<a class="area" href="#preguntas"><span class="ico">❓</span><span><b>${faltan ? "Faltan " + faltan + " preguntas por contestar" : "Todas las preguntas contestadas"}</b>
-      <small>${faltan ? "Toque aquí para contestarlas" : "Gracias. Toque para repetir alguna"}</small></span></a>`; })() : ""}
-    <a class="area" href="#gastos"><span class="ico">💵</span><span><b>Gastos de ${nombreMes(mes)}:${delMes ? usd(suma(delMes)) : "…"}</b>
-      <small>${delMes ? delMes.length + (delMes.length === 1 ? " gasto anotado" : " gastos anotados") + " · Toque para anotar otro" : "Cargando…"}</small></span></a>
-    <a class="area" href="#tareas"><span class="ico">✅</span><span><b>Tareas pendientes: ${TAREAS ? pend.length : "…"}</b>
-      <small>${vencidas ? `<span class="rojo">${vencidas} vencida${vencidas > 1 ? "s" : ""}</span> · ` : ""}${porPersona.map(x => x[0] + " " + x[1]).join(" · ") || (TAREAS ? "Nada pendiente" : "Cargando…")}</small></span></a>
+    <h2>Para abrir la planta</h2>
+    ${faltan === null ? "" : `<a class="area" href="#preguntas"><span class="ico">❓</span><span><b>${faltan ? "Faltan " + faltan + (faltan === 1 ? " pregunta" : " preguntas") + " por contestar" : "No hay preguntas pendientes"}</b>
+      <small>${faltan ? "Toque aquí para contestarlas" : "Gracias. Cuando haya nuevas, salen aquí"}</small></span></a>`}
     ${avisoCola()}
-    <a class="area" href="#mas"><span class="ico">📚</span><span><b>Plano y avances</b><small>Lo que hemos averiguado de la planta</small></span></a>
     <a class="area" href="#hablar"><span class="ico">🎤</span><span><b>Hablar con Jorge</b><small>Mande un audio, una foto o escriba lo que quiera</small></span></a>
+    <h2>La planta en dibujos</h2>
+    ${enlacesDiagramas()}
+    <a class="area" href="#plano"><span class="ico">🗺</span><span><b>El plano de la planta</b><small>Desde arriba y en 3D</small></span></a>
+    <h2>Lo que hemos averiguado</h2>
+    <a class="area" href="#avances"><span class="ico">📚</span><span><b>Un resumen por tema</b><small>Sin palabras técnicas</small></span></a>
     ${s ? `<div class="texto"><p class="mute">${s.estado || ""}</p>${s.html}</div>` : sinContenido}
     <p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
 }
@@ -84,6 +93,9 @@ function mas() {
     <a class="area" href="#mapa"><span><b>Mapa del proyecto</b><small>Etapas, cifras, informes y lo que falta; buscar y agregar datos</small></span></a>
     <a class="area" href="#mapa/entradas"><span><b>Entradas</b><small>Lo agregado desde el mapa, para revisar</small></span></a>
     <a class="area" href="#avances"><span><b>Hallazgos por tema</b><small>Resumen corto de cada área</small></span></a>
+    <h2>Diagramas y plano</h2>
+    ${enlacesDiagramas()}
+    <a class="area" href="#plano"><span class="ico">🗺</span><span><b>El plano de la planta</b><small>Desde arriba y en 3D</small></span></a>
     <h2>Con mi mamá</h2>
     <a class="area" href="#preguntas"><span><b>Preguntas a mi mamá</b><small>Lo que se le pidió medir y lo que ha contestado</small></span></a>
     <a class="area" href="#hablar"><span><b>Mensajes</b><small>Audios, fotos y notas sueltas</small></span></a>
@@ -94,7 +106,8 @@ function mas() {
   return `
     <h1>Más</h1>
     <a class="area" href="#preguntas"><span class="ico">🎤</span><span><b>Preguntas de la planta</b>
-      <small>${PREGUNTAS ? PREGUNTAS.length + " preguntas para terminar el plano" : "Para terminar el plano"}</small></span></a>
+      <small>${PREGUNTAS ? "Faltan " + pendientes([]).length + " por contestar" : "Lo que falta por contestar"}</small></span></a>
+    ${enlacesDiagramas()}
     <a class="area" href="#plano"><span class="ico">🗺</span><span><b>El plano de la planta</b><small>Desde arriba y en 3D</small></span></a>
     <a class="area" href="#avances"><span class="ico">📚</span><span><b>Lo que hemos averiguado</b><small>Un resumen por tema, sin palabras técnicas</small></span></a>
     <a class="area" href="#informes"><span class="ico">🗂</span><span><b>Informes completos</b><small>Los estudios largos, con palabras técnicas</small></span></a>
@@ -163,27 +176,40 @@ function detalleArea(id) {
     <a class="volver" href="#avances">← Todos los temas</a>`;
 }
 
+// Texto de una pregunta: cada renglón es un párrafo; los que empiezan con «1.», «2.»… van como pasos numerados.
+function textoPide(t) {
+  let out = "", pasos = [];
+  const cerrar = () => { if (pasos.length) { out += `<ol class="pasos">${pasos.map(x => `<li>${x}</li>`).join("")}</ol>`; pasos = []; } };
+  String(t || "").split("\n").map(x => x.trim()).filter(Boolean).forEach(r => {
+    const m = r.match(/^\d+\.\s*(.*)$/);
+    if (m) pasos.push(m[1]); else { cerrar(); out += `<p class="pide">${r}</p>`; }
+  });
+  cerrar();
+  return out;
+}
 function introPreguntas(lista) {
-  const hechas = new Set(lista.map(r => r.q));
-  const faltan = PREGUNTAS.filter(p => !hechas.has(p.n)).length;
+  const pend = pendientes(lista), hechas = new Set(lista.map(r => r.q));
+  const mandadas = (PREGUNTAS || []).filter(p => !p.contestada && hechas.has(p.n));
   return `
-    <h1>Mamá: ${PREGUNTAS.length} cosas por medir</h1>
-    <p class="sabemos">${faltan ? `Faltan ${faltan}.` : "¡Ya están todas contestadas!"} Aquí abajo están todas, cada una con su dibujo. Lea la que va a hacer y toque <b>Contestar</b>. Hágalas con la planta fría.</p>
+    <h1>${pend.length ? (pend.length === 1 ? "Falta 1 pregunta" : `Faltan ${pend.length} preguntas`) : "No hay preguntas pendientes"}</h1>
+    <p class="sabemos">${pend.length ? "Lea la que va a hacer y toque <b>Contestar</b>. Hágalas con la planta fría." : "Gracias. Cuando Jorge mande preguntas nuevas, salen aquí."}</p>
     <div class="caja aviso"><b>Cuidado: el polvo de la planta tiene plomo</b><ul>
       <li>Mascarilla N95 todo el tiempo, guantes y ropa que se lava aparte.</li>
       <li>No entrar a las bodegas, no barrer, no subirse a techos ni a los tubos. Todo se mide desde el piso.</li>
       <li>No comer ni beber allá. Al salir, lavarse manos y cara.</li>
     </ul></div>
     <p><b>Qué llevar:</b> cinta métrica larga (20 o 30 metros), el teléfono cargado y alguien que ayude.</p>
-    ${PREGUNTAS.map(p => `
-      <div class="caja pregunta ${hechas.has(p.n) ? "hecha" : ""}">
-        <div class="num">Pregunta ${p.n} de ${PREGUNTAS.length}${hechas.has(p.n) ? " · ✔ ya contestada" : ""}</div>
+    ${pend.map((p, i) => `
+      <div class="caja pregunta">
+        <div class="num">${i + 1} de ${pend.length}</div>
         <h2>${p.titulo}</h2>
         ${p.sabemos ? `<p class="sabemos">${p.sabemos}</p>` : ""}
-        <p class="pide">${p.pide}</p>
+        ${textoPide(p.pide)}
         <div class="fotos">${p.fotos.map(f => `<img data-foto="${f}" alt="Cargando el dibujo…" onclick="zoom(this.src)">`).join("")}</div>
-        <button class="grabar" onclick="ir(${p.n})">${hechas.has(p.n) ? "Ver o repetir esta →" : "🎤 Contestar esta →"}</button>
+        <button class="grabar" onclick="ir(${p.n})">🎤 Contestar esta</button>
       </div>`).join("")}
+    ${mandadas.length ? `<details class="caja"><summary>Ya mandó respuesta (${mandadas.length})</summary>
+      ${mandadas.map(p => `<a class="area" href="#preguntas/${p.n}"><span><b>${p.titulo}</b><small>Ver o repetir</small></span></a>`).join("")}</details>` : ""}
     <details class="caja"><summary><b>Cómo se contesta</b></summary><ul>
       <li>Toque <b>🎤 Grabar respuesta</b>, hable, y toque <b>Parar</b>. Escúchelo y toque <b>✔ Enviar</b>.</li>
       <li>Si prefiere, <b>escriba</b> la respuesta en el cuadro y toque <b>✔ Enviar lo escrito</b>.</li>
@@ -195,7 +221,7 @@ function introPreguntas(lista) {
 function fin(lista) {
   lista = lista.filter(r => r.q !== CHARLA);   // la charla libre no cuenta como respuesta a una pregunta
   const malas = lista.filter(r => r.estado !== "enviado").length;
-  const faltan = PREGUNTAS.filter(p => !lista.some(r => r.q === p.n)).map(p => p.n);
+  const faltan = pendientes(lista).map(p => p.n);
   return `
     <h1>¡Gracias, mamá!</h1>
     <p>Mandó ${lista.length} respuestas (audios, fotos y escritos).</p>
