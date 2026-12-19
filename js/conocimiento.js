@@ -77,13 +77,11 @@ function inicio(lista) {
     ${faltan === null ? "" : `<a class="area" href="#preguntas"><span class="ico">❓</span><span><b>${faltan ? "Faltan " + faltan + (faltan === 1 ? " pregunta" : " preguntas") + " por contestar" : "No hay preguntas pendientes"}</b>
       <small>${faltan ? "Toque aquí para contestarlas" : "Gracias. Cuando haya nuevas, salen aquí"}</small></span></a>`}
     ${avisoCola()}
-    <a class="area" href="#hablar"><span class="ico">🎤</span><span><b>Hablar con Jorge</b><small>Mande un audio, una foto o escriba lo que quiera</small></span></a>
+    <h2>Lo que hemos averiguado</h2>
+    ${CONTENIDO ? temas() : sinContenido}
     <h2>La planta en dibujos</h2>
     ${enlacesDiagramas()}
     <a class="area" href="#plano"><span class="ico">🗺</span><span><b>El plano de la planta</b><small>Desde arriba y en 3D</small></span></a>
-    <h2>Lo que hemos averiguado</h2>
-    <a class="area" href="#avances"><span class="ico">📚</span><span><b>Un resumen por tema</b><small>Sin palabras técnicas</small></span></a>
-    ${s ? `<div class="texto"><p class="mute">${s.estado || ""}</p>${s.html}</div>` : sinContenido}
     <p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
 }
 function mas() {
@@ -156,14 +154,17 @@ async function abrirPagina(nombre, boton) {
   } catch (e) { boton.disabled = false; boton.textContent = "No abrió (sin señal). Tocar para intentar otra vez"; }
 }
 
+function temas() {
+  return CONTENIDO.filter(s => s.id !== "inicio").map(s => `
+      <a class="area" href="#avances/${s.id}"><span class="ico">${s.icono || "📄"}</span>
+        <span><b>${s.titulo}</b><small>${s.estado || ""}</small></span></a>`).join("");
+}
 function avances() {
   if (!CONTENIDO) return "<h1>Lo que hemos averiguado</h1>" + sinContenido;
   return `
     <h1>Lo que hemos averiguado</h1>
-    <p>Cada tema lo trabaja un asistente distinto (un «agente»). Toque uno para leerlo.</p>
-    ${CONTENIDO.filter(s => s.id !== "inicio").map(s => `
-      <a class="area" href="#avances/${s.id}"><span class="ico">${s.icono || "📄"}</span>
-        <span><b>${s.titulo}</b><small>${s.estado || ""}</small></span></a>`).join("")}`;
+    <p class="sabemos">Un resumen corto por tema. Toque uno para leerlo.</p>
+    ${temas()}`;
 }
 function detalleArea(id) {
   const s = seccionDe(id);
@@ -171,7 +172,7 @@ function detalleArea(id) {
   return `
     <a class="volver" href="#avances">← Todos los temas</a>
     <h1>${s.icono || ""} ${s.titulo}</h1>
-    <p class="mute">Quién lo trabaja: ${s.agente || ""}<br>${s.estado || ""}</p>
+    <p class="mute">${s.estado || ""}</p>
     <div class="texto">${s.html}</div>
     <a class="volver" href="#avances">← Todos los temas</a>`;
 }
