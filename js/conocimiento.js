@@ -109,6 +109,9 @@ function mas() {
     <a class="area" href="#plano"><span class="ico">🗺</span><span><b>El plano de la planta</b><small>Desde arriba y en 3D</small></span></a>
     <a class="area" href="#avances"><span class="ico">📚</span><span><b>Lo que hemos averiguado</b><small>Un resumen por tema, sin palabras técnicas</small></span></a>
     <a class="area" href="#informes"><span class="ico">🗂</span><span><b>Informes completos</b><small>Los estudios largos, con palabras técnicas</small></span></a>
+    <h2>Para Jorge</h2>
+    <a class="area" href="#decisiones"><span class="ico">🧩</span><span><b>Decisiones</b><small>Lo que hay que decidir y lo primero</small></span></a>
+    <a class="area" href="#mapa"><span class="ico">🕸</span><span><b>Mapa del proyecto</b><small>Etapas, cifras, informes y lo que falta</small></span></a>
     <p class="mute">Entró como ${esc(sesion.email || "")} · <a href="#" onclick="salir();return false">Salir</a></p>`;
 }
 

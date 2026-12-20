@@ -30,7 +30,7 @@ function leerDireccion() {
   else if ((m = h.match(/^informes\/r\/(.+)$/))) { seccion = "informes"; informe = m[1]; }
   else if (h === "informes") { seccion = "informes"; informe = null; }
   else if (rutaMapa(h)) { /* #mapa, #mapa/<etapa>, #mapa/entradas (js/mapa.js) */ }
-  else if (["inicio", "preguntas", "plano", "avances", "gastos", "tareas", "mas", "hablar"].includes(h)) { seccion = h; if (h === "avances") area = null; }
+  else if (["inicio", "preguntas", "plano", "avances", "gastos", "tareas", "mas", "hablar", "decisiones"].includes(h)) { seccion = h; if (h === "avances") area = null; }
   else seccion = "inicio";
   localStorage.setItem("pregunta", actual);
   abierto = null; pintar(); scrollTo(0, 0); refrescar();
@@ -73,7 +73,7 @@ async function pintar() {
   if (seccion === "gastos") { app.innerHTML = gastos(); return; }
   if (seccion === "tareas") { app.innerHTML = tareas(); return; }
   if (seccion === "mas") { app.innerHTML = mas(); return; }
-  if (seccion === "mapa") { if (esDireccion()) await pantallaMapa(); else { seccion = "mas"; app.innerHTML = mas(); } return; }
+  if (seccion === "mapa") { await pantallaMapa(); return; }   // una sola vista: con la cuenta de Doris se ve todo (Jorge, 2026-12-19)
   if (seccion === "informes") {
     if (!INFORMES) {
       app.innerHTML = "<p>Cargando los informes…</p>";
@@ -106,7 +106,7 @@ async function pintar() {
     try { await cargarContenido(); } catch (e) { /* se muestra el aviso en la pantalla */ }
   }
   const lista = await todas();
-  if (seccion === "inicio" && esDireccion()) {
+  if ((seccion === "inicio" && esDireccion()) || seccion === "decisiones") {
     if (!DECISIONES) { try { DECISIONES = await (await bajarArchivo("decisiones.json")).json(); localStorage.setItem("decisiones", JSON.stringify(DECISIONES)); } catch (e) { /* aviso en pantalla */ } }
     else bajarArchivo("decisiones.json").then(r => r.json()).then(d => { const n = JSON.stringify(d); if (n !== JSON.stringify(DECISIONES)) { DECISIONES = d; localStorage.setItem("decisiones", n); if (seccion === "inicio") pintar(); } }).catch(() => {});
     app.innerHTML = tablero(lista); return;
