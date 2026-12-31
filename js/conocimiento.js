@@ -62,7 +62,8 @@ function pendientes(lista) {
   return (PREGUNTAS || []).filter(p => !p.contestada && !hechas.has(p.n));
 }
 // Los diagramas son páginas aparte que se bajan del balde (las arma hoja_medicion.py).
-const DIAGRAMAS = [["pag-diagrama-hoy.html", "La planta como está hoy", "Por dónde pasa el humo y los nueve sitios donde se va a medir"],
+const DIAGRAMAS = [["pag-medicion.html", "Dónde se mide", "Cinco fotos de la planta con el sitio marcado"],
+  ["pag-diagrama-hoy.html", "La planta como está hoy", "Desde las baterías hasta la chimenea"],
                    ["pag-diagrama-proceso.html", "El proceso, paso a paso", "De la batería que llega al plomo que sale"]];
 function enlacesDiagramas() {
   return DIAGRAMAS.map(([pag, tit, sub]) =>
