@@ -60,7 +60,7 @@ async function pintar() {
     try { await cargarYo(); }
     catch (e) {
       app.innerHTML = e.rechazo ? '<p class="mal">Este usuario todavía no está en el equipo. Avísele a Jorge.</p><button class="suave" onclick="salir()">Entrar con otro usuario</button>'
-                                : '<p class="mal">No hay señal. Intente cuando tenga internet.</p><button class="suave" onclick="pintar()">Intentar otra vez</button>';
+                                : `<p class="mal">${(await porQue()).largo}</p><button class="suave" onclick="pintar()">Intentar otra vez</button>`;
       return;
     }
     refrescar(); procesarCola();
@@ -78,7 +78,7 @@ async function pintar() {
     if (!INFORMES) {
       app.innerHTML = "<p>Cargando los informes…</p>";
       try { INFORMES = await (await bajarArchivo("informes.json")).json(); }
-      catch (e) { app.innerHTML = '<a class="volver" href="#mas">← Más</a><p class="mal">No se pudieron cargar los informes (sin señal). Intente más tarde.</p>'; return; }
+      catch (e) { app.innerHTML = `<a class="volver" href="#mas">← Más</a><p class="mal">No se pudieron cargar los informes. ${(await porQue()).largo}</p>`; return; }
     }
     if (typeof informe === "string") informe = INFORMES.findIndex(d => d.ruta === informe);
     app.innerHTML = informe === null ? informes() : detalleInforme(informe);
@@ -98,7 +98,7 @@ async function pintar() {
     try { await cargarPreguntas(); }
     catch (e) {
       app.innerHTML = e.rechazo ? '<p class="mal">Este usuario no tiene permiso para ver las preguntas.</p>'
-                                : '<p class="mal">No hay señal. Intente cuando tenga internet.</p><button class="suave" onclick="pintar()">Intentar otra vez</button>';
+                                : `<p class="mal">${(await porQue()).largo}</p><button class="suave" onclick="pintar()">Intentar otra vez</button>`;
       return;
     }
   }
@@ -118,7 +118,7 @@ async function pintar() {
   if (actual === 0) {
     app.innerHTML = introPreguntas(lista);
     app.querySelectorAll("img[data-foto]").forEach(im => fotoUrl(im.dataset.foto)
-      .then(u => im.src = u).catch(() => im.alt = "La foto no cargó (sin señal). Vuelva a abrir esta pantalla."));
+      .then(u => im.src = u).catch(async () => { im.alt = `La foto no cargó. ${(await porQue()).largo}`; }));
     return;
   }
   if (actual > PREGUNTAS.length) { app.innerHTML = fin(lista); return; }
@@ -146,7 +146,7 @@ async function pintar() {
     </div>`;
   mias.forEach(r => { const a = document.getElementById("a" + r.id); if (a && r.tipo !== "texto") a.src = URL.createObjectURL(r.blob); });
   app.querySelectorAll("img[data-foto]").forEach(im => fotoUrl(im.dataset.foto)
-    .then(u => im.src = u).catch(() => im.alt = "La foto no cargó (sin señal). Vuelva a abrir la pregunta."));
+    .then(u => im.src = u).catch(async () => { im.alt = `La foto no cargó. ${(await porQue()).largo}`; }));
   if (borrador) document.getElementById("prev").src = URL.createObjectURL(borrador.blob);
 }
 
@@ -194,7 +194,7 @@ async function repetir() { const r = borrador; borrador = null; await borrar(r.i
 
 function tarjeta(r) {
   const est = { enviado: '<span class="ok">✔ Enviado</span>', enviando: '<span class="pend">⏳ Enviando…</span>',
-                nuevo: '<span class="pend">⏳ Enviando…</span>', borrador: '<span class="pend">⏳ Por enviar</span>', error: '<span class="mal">✖ No se envió (sin señal)</span>' }[r.estado];
+                nuevo: '<span class="pend">⏳ Enviando…</span>', borrador: '<span class="pend">⏳ Por enviar</span>', error: `<span class="mal">✖ No se envió${r.causa ? ` (${r.causa})` : ""}. Quedó guardado en este teléfono.</span>` }[r.estado];
   const medio = r.tipo === "foto" ? `<img id="a${r.id}" alt="">` : r.tipo === "texto" ? `<p>${esc(r.texto)}</p>` : `<audio id="a${r.id}" controls></audio>`;
   const extra = r.estado === "error" ? `<div class="fila"><button class="suave" onclick="reenviar(${r.id})">Reintentar</button>
      <button class="enviar" onclick="whats(${r.id})">Mandar por WhatsApp</button></div>` : "";
@@ -228,16 +228,16 @@ function cargarVisor() {   // el visor 3D (model-viewer, 1 MB) se baja solo cuan
   });
 }
 async function cargarPlano() {
-  const fallo = '<p class="mal">No cargó. Revise la señal e intente otra vez.</p>';
+  const fallo = async id => { const m = (await porQue()).largo, c = document.getElementById(id); if (c) c.innerHTML = `<p class="mal">No cargó. ${m}</p>`; };
   fotoUrl("fotos/plano.jpg").then(u => {
     const c = document.getElementById("planoImg");
     if (c) c.innerHTML = `<img src="${u}" alt="Plano desde arriba" onclick="zoom(this.src)">`;
-  }).catch(() => { const c = document.getElementById("planoImg"); if (c) c.innerHTML = fallo; });
+  }).catch(() => fallo("planoImg"));
   for (const [id, ruta, nombre] of [["planta3d", "fotos/planta.glb", "Planta en 3D"], ["horno3d", "fotos/horno.glb", "Horno en 3D"]]) {
     Promise.all([cargarVisor(), fotoUrl(ruta)]).then(([, u]) => {
       const c = document.getElementById(id);
       if (c) c.innerHTML = `<model-viewer src="${u}" alt="${nombre}" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1" environment-image="neutral" style="background:#1f2937"></model-viewer>`;
-    }).catch(() => { const c = document.getElementById(id); if (c) c.innerHTML = fallo; });
+    }).catch(() => fallo(id));
   }
 }
 

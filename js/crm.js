@@ -419,7 +419,7 @@ function guardarGasto(ev) {
 async function borrarGasto(id) {
   if (!confirm("¿Borrar este gasto? No se puede deshacer.")) return;
   try { await api(`gastos?id=eq.${id}`, { method: "DELETE" }); await cargarGastos(); pintar(); }
-  catch (e) { alert(e.rechazo ? "No se pudo borrar." : "No hay señal. Intente cuando tenga internet."); }
+  catch (e) { alert(e.rechazo ? "No se pudo borrar." : (await porQue()).largo); }
 }
 
 /* ---------- Pantalla de tareas (todos; cada ayudante ve solo las suyas) ---------- */
@@ -500,13 +500,13 @@ function guardarTarea(ev) {
 }
 async function reasignar(id, nombre) {
   try { await api(`tareas?id=eq.${id}`, { method: "PATCH", body: { asignada_a: nombre } }); await cargarTareas(); }
-  catch (e) { alert("No hay señal. Intente cuando tenga internet."); }
+  catch (e) { alert((await porQue()).largo); }
   pintar();
 }
 async function borrarTarea(id) {
   if (!confirm("¿Borrar esta tarea?")) return;
   try { await api(`tareas?id=eq.${id}`, { method: "DELETE" }); await cargarTareas(); pintar(); }
-  catch (e) { alert("No hay señal. Intente cuando tenga internet."); }
+  catch (e) { alert((await porQue()).largo); }
 }
 
 
