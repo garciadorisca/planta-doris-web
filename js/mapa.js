@@ -23,7 +23,7 @@ async function pantallaMapa() {
   if (!CONOC) {
     app.innerHTML = "<p>Cargando el mapa…</p>";
     try { await cargarMapa(); }
-    catch (e) { app.innerHTML = '<h1>Mapa del proyecto</h1><p class="mal">No se pudo cargar el mapa (sin señal o falta publicar conocimiento.json).</p><button class="suave" onclick="pintar()">Intentar otra vez</button>'; return; }
+    catch (e) { app.innerHTML = `<h1>Mapa del proyecto</h1><p class="mal">No se pudo cargar el mapa. ${(await porQue()).largo}</p><button class="suave" onclick="pintar()">Intentar otra vez</button>`; return; }
   } else if (!ENTRADAS && !sinTablaEntradas) { cargarMapa().then(() => { if (seccion === "mapa") pintar(); }).catch(() => {}); }
   app.innerHTML = mapaEtapa === "entradas" ? vistaEntradas() : mapaEtapa ? vistaEtapa(mapaEtapa) : vistaMapa();
 }
@@ -150,7 +150,7 @@ async function guardarEntrada(ev, tipo, ref) {
     ENTRADAS = null; formAbierto = null; await cargarMapa(); pintar();
   } catch (e) {
     b.disabled = false; b.textContent = "Intentar otra vez";
-    alert(e.rechazo ? "No se pudo guardar (permiso o tabla). Avísele a Jorge." : "No hay señal. Intente cuando tenga internet.");
+    alert(e.rechazo ? "No se pudo guardar (permiso o tabla). Avísele a Jorge." : (await porQue()).largo);
   }
 }
 
@@ -176,5 +176,5 @@ async function revisarEntrada(id, estado) {
   try {
     await api(`entradas?id=eq.${id}`, { method: "PATCH", body: { estado, revisada: new Date().toISOString() } });
     ENTRADAS = null; await cargarMapa(); pintar();
-  } catch (e) { alert("No se pudo cambiar (sin señal o sin permiso)."); }
+  } catch (e) { alert(e.rechazo ? "No se pudo cambiar (sin permiso)." : (await porQue()).largo); }
 }

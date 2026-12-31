@@ -31,6 +31,25 @@ const todas = () => tx("readonly", s => s.getAll());
 const guardar = (r) => tx("readwrite", s => s.put(r));
 const borrar = (id) => tx("readwrite", s => s.delete(id));
 
+/* ---------- Por qué falló: no decir «sin señal» cuando lo dañado es la página ---------- */
+// Prueba primero esta misma página (Netlify) y después el servidor de los datos (Supabase).
+const FALLAS = {
+  internet: { corto: "sin internet", largo: "No hay internet. Intente cuando tenga señal." },
+  pagina: { corto: "la página está dañada, no es su teléfono", largo: "La página está dañada en este momento. No es su teléfono. Avísele a Jorge." },
+  otra: { corto: "falló el envío", largo: "No se pudo esta vez. Intente de nuevo." } };
+async function responde(url, opciones = {}) {
+  const corte = new AbortController(), t = setTimeout(() => corte.abort(), 10000);
+  try { return (await fetch(url, { ...opciones, cache: "no-store", signal: corte.signal })).ok; }
+  catch (e) { return false; } finally { clearTimeout(t); }
+}
+let revisando = null;   // varias fotos fallan a la vez: se revisa una sola vez
+function porQue() {
+  return revisando = revisando || (async () => {
+    if (!navigator.onLine || !await responde("estilos.css")) return FALLAS.internet;
+    return await responde(`${SUPA.url}/auth/v1/health`, { headers: { apikey: SUPA.anon } }) ? FALLAS.otra : FALLAS.pagina;
+  })().finally(() => { revisando = null; });
+}
+
 /* ---------- Sesión de Doris (Supabase Auth). Se pide la contraseña una vez; el teléfono la recuerda. ---------- */
 let sesion = JSON.parse(localStorage.getItem("sesion") || "null"), renovando = null;
 async function pedirToken(tipo, cuerpo) {
@@ -65,7 +84,7 @@ async function entrar(ev) {
     YO = null; pintar(); reintentarTodo();
   } catch (e) {
     m.innerHTML = e.rechazo ? '<p class="mal">El correo o la contraseña no son. Revíselos y vuelva a intentar.</p>'
-                            : '<p class="mal">No hay señal. Intente cuando tenga internet.</p>';
+                            : `<p class="mal">${(await porQue()).largo}</p>`;
   }
 }
 async function cargarPreguntas() {
@@ -115,7 +134,7 @@ async function enviar(r) {
       headers: { "Content-Type": r.ct, apikey: SUPA.anon, Authorization: `Bearer ${await token()}`, "x-upsert": "false" }, body: r.blob });
     if (!res.ok) throw new Error(res.status);
     r.estado = "enviado";
-  } catch (e) { r.estado = "error"; }
+  } catch (e) { r.causa = (await porQue()).corto; r.estado = "error"; }
   await guardar(r); pintar();
 }
 async function reintentarTodo() {

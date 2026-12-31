@@ -22,7 +22,7 @@ function tarjetaDecision(d) {
 }
 function tablero(lista) {
   const D = DECISIONES;
-  if (!D) return `<h1>Decisiones de la planta</h1><p class="mal">No se pudieron cargar las decisiones (sin señal).</p><button class="suave" onclick="pintar()">Intentar otra vez</button>`;
+  if (!D) return `<h1>Decisiones de la planta</h1><p class="mal">No se pudieron cargar las decisiones.</p><button class="suave" onclick="pintar()">Intentar otra vez</button>`;
   const ds = D.decisiones.slice().sort((a, b) => ORDEN_EST.indexOf(a.estado) - ORDEN_EST.indexOf(b.estado));
   const n = e => ds.filter(d => d.estado === e).length;
   const hechas = new Set((lista || []).map(r => r.q));
@@ -54,7 +54,7 @@ function tablero(lista) {
 }
 
 function seccionDe(id) { return (CONTENIDO || []).find(s => s.id === id); }
-const sinContenido = '<p class="mal">No se pudieron cargar los resúmenes (sin señal). Intente más tarde.</p>';
+const sinContenido = '<p class="mal">No se pudieron cargar los resúmenes. Intente más tarde.</p>';
 
 // Preguntas que faltan: las marcadas «contestada» en datos/preguntas.json (lo decide Jorge) y las ya mandadas desde este teléfono no se muestran.
 function pendientes(lista) {
@@ -154,7 +154,7 @@ async function abrirPagina(nombre, boton) {
   try {
     const texto = await (await bajarArchivo(nombre)).text();
     location.href = URL.createObjectURL(new Blob([texto], { type: "text/html" }));
-  } catch (e) { boton.disabled = false; boton.textContent = "No abrió (sin señal). Tocar para intentar otra vez"; }
+  } catch (e) { const m = (await porQue()).largo; boton.disabled = false; boton.textContent = `No abrió. ${m}`; }
 }
 
 function temas() {
